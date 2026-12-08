@@ -95,6 +95,10 @@ Each entry gives the decision, the alternatives considered, and why. Newest last
 
 25. **Chart height fix (also applied to v10).** On high-density screens the Decide charts grew taller on every redraw. Each canvas now keeps its original height.
 
+26. **A Response node: ECHO acts, not only warns.** The team's kit (ESP32, MPU6050, 4-channel relay, SG90 servo, OLED, buzzer) became an ECHO Response Node.
+    *How:* the ESP32 sets a level from the tilt change (demo thresholds 0.25°, 0.5°, 0.8°; vibration alone can raise Watch). Level 1 lights amber and beeps once; Level 2 closes a servo road barrier, switches on a drain pump relay and beeps every 3 s; Level 3 lights red with a continuous siren and stays on until someone resets it, because an all-clear after an evacuation must be a human decision. Levels rise at once and fall only after 10 quiet seconds. The Sensor page mirrors the same rules live, from the board over USB or from the phone or simulated demo.
+    *Status:* written for the parts in hand; not yet compiled or run on a board (no ESP32 toolchain on the build PC). The Arduino UNO is not needed.
+
 ## Open items
 - More real replay cases, especially Indian mine and hill-road records, and more noisy (satellite or radar) series to test the trend filter on data it was not tuned on.
 - A live SACHET proxy (Netlify Function, free tier).

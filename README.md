@@ -8,6 +8,7 @@ Open `index.html` by double-clicking it (internet on for fonts and 3D), or deplo
 - `slope.html`: **Decide**. Replay real failures, go live, upload a CSV (examples in `samples/`).
 - `ground.html`: **3D** rehearsal (simulated data). Its **Woxsen campus** button opens `campus/index.html`: when to use solar, batteries or mains, and grid load-cut requests (simulated).
 - `hardware.html` and `firmware/echo_node.ino`: **Sensor**, the ECHO Node.
+- `firmware/echo_response.ino`: the **Response** node (Sensor page, "Sense. Then act."): the same ESP32 drives warning lamps, a buzzer siren, a servo road barrier and a relay drain pump from the alert level.
 - `method.html`: **Method**: how it works, backtest, status of every part, sources.
 - `assets/ui.css`, `assets/ui.js`: the v11 design (black glass, cursor, text reveals).
 - `DECISIONS.md`: why things were built this way. `JUDGE_QA.md`: likely questions and a 2-minute demo script.
