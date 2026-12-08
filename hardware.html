@@ -118,7 +118,7 @@ pre#src .c,pre#src2 .c{color:#6E6E73}pre#src .k,pre#src2 .k{color:#FF9F0A}
   <h2 class="d1" data-words>Sense. Then <span class="grad">act.</span></h2>
   <p class="lead" data-rv style="--d:.2s">The same ESP32 turns the alert level into action: warning lamps, a siren, a road barrier and a drain pump.</p>
   <div class="btns" data-rv style="--d:.3s"><a class="btn pri" href="firmware/echo_response.ino" download>Download response firmware</a></div>
-  <p class="muted" data-rv style="--d:.4s;font-size:14px;margin-top:18px">Written for the parts we have. Not yet compiled or run on a board.</p>
+  <p class="muted" data-rv style="--d:.4s;font-size:14px;margin-top:18px">Runs on our ESP32 with the MPU6050 and the screen: tilt sets the level on the display. Buzzer, servo barrier and relays are written but not yet wired.</p>
 
   <div class="grid2">
     <div class="card" data-rv>
@@ -129,7 +129,7 @@ pre#src .c,pre#src2 .c{color:#6E6E73}pre#src .k,pre#src2 .k{color:#FF9F0A}
         <tr><td>2 · Prepare</td><td>Barrier closes, drain pump on, beep every 3 s</td></tr>
         <tr><td>3 · Clear now</td><td>Red lamp, siren, stays on until reset</td></tr>
       </table>
-      <p class="muted" style="font-size:13px">Demo thresholds: 0.25°, 0.5° and 0.8° of tilt. Real ones are set by a geotechnical engineer.</p>
+      <p class="muted" style="font-size:13px">Demo thresholds: 10°, 20° and 35° of tilt, large enough to show by hand. A real slope alarm acts on far smaller movements; real thresholds are set by a geotechnical engineer.</p>
     </div>
     <div class="card" data-rv style="--d:.1s">
       <h2 class="d3">Wiring</h2>
@@ -282,7 +282,7 @@ function show(d) {
   respond(d);
 }
 // response: same rules as firmware/echo_response.ino
-const R = { lvl: 0, quiet: 0, from: "" }, LV = [.25, .5, .8], NAME = ["NORMAL", "WATCH", "PREPARE", "CLEAR NOW"];
+const R = { lvl: 0, quiet: 0, from: "" }, LV = [10, 20, 35], NAME = ["NORMAL", "WATCH", "PREPARE", "CLEAR NOW"];
 function respond(d) {
   const now = performance.now(), dx = +d.tilt_x || 0, dy = +d.tilt_y || 0, mag = Math.hypot(dx, dy);
   if (d.lvl != null) { R.lvl = +d.lvl; R.from = d.forced ? "Level from the board (test mode)." : "Level from the board."; }

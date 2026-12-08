@@ -39,7 +39,7 @@
 
 // ---- settings ----
 const char* NODE_ID = "R1";
-const float L1_DEG = 0.25, L2_DEG = 0.50, L3_DEG = 0.80;   // tilt change from zero, degrees (demo values)
+const float L1_DEG = 10.0, L2_DEG = 20.0, L3_DEG = 35.0;   // tilt change from zero, degrees (tabletop demo values, easy to show by hand)
 const float VIB_ALERT = 0.15;                              // vibration proxy that alone raises Watch
 const uint32_t HOLD_MS = 10000;                            // a level must stay quiet this long before it drops
 const bool RELAY_ACTIVE_LOW = true;                        // most blue 4-channel modules switch ON when IN is LOW
