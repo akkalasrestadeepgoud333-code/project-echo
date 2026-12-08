@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO · Sensor</title>
+<meta name="description" content="ECHO Node: an ESP32 that reads tilt, rain and soil once a second. About ₹2,800 in parts.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ui.css">
+<style>
+.hero{padding-top:150px}
+.hero .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:40px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
+td{padding:11px 0;border-bottom:1px solid var(--stroke);color:var(--t2)}
+td:last-child{text-align:right;color:var(--t1);font-weight:600;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+tr.tot td{color:var(--t1);font-weight:800;padding-top:16px}
+.tester{margin-top:40px;padding:30px}
+.tester .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.reads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.reads div{border-radius:16px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--stroke);padding:14px}
+.reads b{display:block;font-size:30px;font-weight:820;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.reads span{color:var(--t3);font-size:13px}
+#tiltCv{display:block;width:100%;height:180px;margin-top:14px}
+.status{margin-top:12px;color:var(--t2);font-size:14px}.status.ok{color:#7EE29A}.status.err{color:#FF8A8A}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-weight:400;font-size:24px;color:var(--t2);transition:transform .5s var(--ease)}
+details[open] summary::after{transform:rotate(45deg)}
+pre#src{margin:16px 0 0;max-height:460px;overflow:auto;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#D1D1D6;white-space:pre}
+pre#src .c{color:#6E6E73}pre#src .k{color:#FF9F0A}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.reads{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<nav class="u-nav" aria-label="Main">
+  <a class="u-logo" href="index.html"><svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#FF9F0A"/><stop offset=".5" stop-color="#FF375F"/><stop offset="1" stop-color="#BF5AF2"/></linearGradient></defs><circle cx="15" cy="15" r="3.4" fill="#F5F5F7"/><path d="M15 6.5a8.5 8.5 0 0 1 8.5 8.5" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round"/><path d="M15 2a13 13 0 0 1 13 13" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round" opacity=".5"/><path d="M15 23.5A8.5 8.5 0 0 1 6.5 15" fill="none" stroke="#F5F5F7" stroke-width="2.6" stroke-linecap="round"/></svg>ECHO</a>
+  <div class="u-links"><a href="slope.html">Decide</a><a href="ground.html">3D</a><a href="hardware.html" aria-current="page">Sensor</a><a href="method.html">Method</a></div>
+  <a class="btn pri sm" href="slope.html">Open ECHO</a>
+  <button class="u-menu" type="button" aria-expanded="false">Menu</button>
+</nav>
+
+<header class="hero u-wrap">
+  <span class="eyebrow" data-rv><i></i>Sensor · Prototype</span>
+  <h1 class="d1" data-words>ECHO <span class="grad">Node.</span></h1>
+  <p class="lead" data-rv style="--d:.3s">An ESP32 that reads tilt, rain and soil once a second. About ₹2,800 in parts.</p>
+  <div class="btns" data-rv style="--d:.45s"><a class="btn pri" href="firmware/echo_node.ino" download>Download firmware</a><a class="btn gho" href="#test">Test it live <span class="arrow">→</span></a></div>
+  <p class="muted" data-rv style="--d:.55s;font-size:14px;margin-top:18px">The firmware compiles, but has not yet run on a physical board.</p>
+</header>
+
+<section class="u-wrap grid2" aria-label="Build">
+  <div class="card" data-rv>
+    <h2 class="d3">Parts</h2>
+    <table>
+      <tr><td>ESP32 DevKit V1</td><td>₹450</td></tr>
+      <tr><td>MPU6050 tilt and vibration</td><td>₹150</td></tr>
+      <tr><td>Tipping-bucket rain gauge</td><td>₹1,200</td></tr>
+      <tr><td>Capacitive soil sensor</td><td>₹180</td></tr>
+      <tr><td>Solar panel, charger, 18650 cell</td><td>₹520</td></tr>
+      <tr><td>IP65 box and mounting</td><td>₹300</td></tr>
+      <tr class="tot"><td>Total</td><td>≈ ₹2,800</td></tr>
+    </table>
+    <p class="muted" style="font-size:13px">Indicative Indian retail prices, late 2026.</p>
+  </div>
+  <div class="card" data-rv style="--d:.1s">
+    <h2 class="d3">Wiring</h2>
+    <table>
+      <tr><td>MPU6050 SDA / SCL</td><td>GPIO 21 / 22</td></tr>
+      <tr><td>MPU6050 power</td><td>3V3 / GND</td></tr>
+      <tr><td>Rain gauge switch</td><td>GPIO 27, GND</td></tr>
+      <tr><td>Soil sensor output</td><td>GPIO 34</td></tr>
+      <tr><td>Soil sensor power</td><td>3V3 / GND</td></tr>
+      <tr><td>Battery charger out</td><td>VIN via 3.3 V LDO</td></tr>
+    </table>
+    <p class="muted" style="font-size:13px">Sends one JSON line per second at 115200 baud.</p>
+  </div>
+</section>
+
+<section class="u-wrap" id="test" aria-label="Live test">
+  <div class="card tester" data-rv>
+    <h2 class="d2" data-words>Test it live.</h2>
+    <div class="row">
+      <button class="btn pri sm" id="conn" type="button">Connect node (USB)</button>
+      <button class="btn gho sm" id="phone" type="button">Use this phone</button>
+      <button class="btn gho sm" id="demo" type="button">Play simulated creep</button>
+    </div>
+    <p class="status" id="st">Waiting for a node.</p>
+    <div class="reads">
+      <div><b id="gx">–</b><span>tilt down-slope, °</span></div>
+      <div><b id="gy">–</b><span>tilt across, °</span></div>
+      <div><b id="gr">–</b><span>rain, mm/h</span></div>
+      <div><b id="gs2">–</b><span>soil water, %</span></div>
+    </div>
+    <canvas id="tiltCv" aria-label="Tilt over time"></canvas>
+  </div>
+  <div class="card" data-rv style="margin-top:16px">
+    <details><summary>Firmware source</summary><pre id="src">Loading…</pre></details>
+  </div>
+</section>
+
+<footer class="u-foot"><div class="u-wrap"><span>ECHO · Built at Woxsen University for AGENTIC X 2.0</span><a href="method.html">Method</a><a href="slope.html">Decide</a></div></footer>
+
+<script type="text/plain" id="fwsrc">/*
+  ECHO Node firmware v1.0 — slope and ground-movement sensor node
+  Board : ESP32 DevKit (any ESP32 with Arduino core 2.x or 3.x)
+  Sensors:
+    - MPU6050 accelerometer/gyro (I2C: SDA=21, SCL=22)  -&gt; tilt in two axes, vibration
+    - Tipping-bucket rain gauge, reed switch to GPIO 27 and GND (0.2794 mm per tip)
+    - Capacitive soil-moisture sensor v1.2, analog out to GPIO 34
+  Output:
+    - One JSON line per second on USB serial at 115200 baud. ECHO Decide (Live &gt; USB) reads this
+      directly in Chrome or Edge (&quot;Connect ECHO Node (USB)&quot;).
+    - Optional: publish the same JSON over Wi-Fi to an MQTT broker (set USE_MQTT 1).
+  Example line:
+    {&quot;node&quot;:&quot;N1&quot;,&quot;ms&quot;:123456,&quot;tilt_x&quot;:0.42,&quot;tilt_y&quot;:-0.11,&quot;vib&quot;:0.02,&quot;rain_mm&quot;:0.28,&quot;rain_rate&quot;:3.4,&quot;soil&quot;:38}
+  Install the &quot;PubSubClient&quot; library only if USE_MQTT is 1. Nothing else is needed.
+*/
+#include &lt;Wire.h&gt;
+#include &lt;math.h&gt;
+
+#define USE_MQTT 0
+#if USE_MQTT
+  #include &lt;WiFi.h&gt;
+  #include &lt;PubSubClient.h&gt;
+  const char* WIFI_SSID = &quot;your-wifi&quot;;
+  const char* WIFI_PASS = &quot;your-password&quot;;
+  const char* MQTT_HOST = &quot;broker.hivemq.com&quot;;    // free public TEST broker (demo only; use your own broker on a real site)
+  const int   MQTT_PORT = 1883;
+  WiFiClient net; PubSubClient mqtt(net);
+#endif
+
+const char* NODE_ID   = &quot;N1&quot;;
+const int   PIN_RAIN  = 27;
+const int   PIN_SOIL  = 34;
+const int   SOIL_DRY  = 3200;   // raw ADC reading in dry air  (calibrate yours)
+const int   SOIL_WET  = 1400;   // raw ADC reading in water    (calibrate yours)
+const float MM_PER_TIP = 0.2794;
+const uint8_t MPU = 0x68;
+
+volatile uint32_t tips = 0; volatile uint32_t lastTipUs = 0;
+void IRAM_ATTR onTip() { uint32_t now = micros(); if (now - lastTipUs &gt; 150000) { tips++; lastTipUs = now; } }  // 150 ms debounce
+
+float tiltX0 = 0, tiltY0 = 0, gPrev = 1.0f, vibEma = 0;
+uint32_t tipsPrev = 0, lastRateMs = 0; float rainRate = 0;
+
+void mpuWrite(uint8_t reg, uint8_t val) { Wire.beginTransmission(MPU); Wire.write(reg); Wire.write(val); Wire.endTransmission(); }
+bool mpuRead(float &amp;ax, float &amp;ay, float &amp;az) {
+  Wire.beginTransmission(MPU); Wire.write(0x3B); if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom((int)MPU, 6) != 6) return false;
+  int16_t x = (Wire.read() &lt;&lt; 8) | Wire.read(), y = (Wire.read() &lt;&lt; 8) | Wire.read(), z = (Wire.read() &lt;&lt; 8) | Wire.read();
+  ax = x / 16384.0f; ay = y / 16384.0f; az = z / 16384.0f; return true;   // ±2 g range
+}
+void tiltNow(float &amp;tx, float &amp;ty) {
+  float sx = 0, sy = 0, ax, ay, az; int n = 0;
+  for (int i = 0; i &lt; 20; i++) { if (mpuRead(ax, ay, az)) { sx += atan2f(ax, sqrtf(ay * ay + az * az)); sy += atan2f(ay, sqrtf(ax * ax + az * az)); n++; } delay(2); }
+  tx = n ? sx / n * 57.2958f : 0; ty = n ? sy / n * 57.2958f : 0;
+}
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(21, 22); Wire.setClock(400000);
+  mpuWrite(0x6B, 0x00);   // wake
+  mpuWrite(0x1A, 0x03);   // 44 Hz low-pass filter
+  mpuWrite(0x1C, 0x00);   // ±2 g
+  pinMode(PIN_RAIN, INPUT_PULLUP); attachInterrupt(digitalPinToInterrupt(PIN_RAIN), onTip, FALLING);
+  analogReadResolution(12);
+  delay(500); tiltNow(tiltX0, tiltY0);   // zero the tilt at installation
+#if USE_MQTT
+  WiFi.begin(WIFI_SSID, WIFI_PASS); mqtt.setServer(MQTT_HOST, MQTT_PORT);
+#endif
+  Serial.println(&quot;{\&quot;node\&quot;:\&quot;N1\&quot;,\&quot;status\&quot;:\&quot;ready\&quot;}&quot;);
+}
+
+void loop() {
+  static uint32_t last = 0; uint32_t now = millis();
+  // vibration: deviation of total acceleration from 1 g, smoothed (a proxy; use a geophone for true PPV)
+  float ax, ay, az; if (mpuRead(ax, ay, az)) { float g = sqrtf(ax * ax + ay * ay + az * az); vibEma = 0.9f * vibEma + 0.1f * fabsf(g - gPrev); gPrev = g; }
+  if (now - last &lt; 1000) { delay(5); return; }
+  last = now;
+  float tx, ty; tiltNow(tx, ty);
+  uint32_t t = tips;
+  if (now - lastRateMs &gt;= 60000) { rainRate = (t - tipsPrev) * MM_PER_TIP * 60.0f; tipsPrev = t; lastRateMs = now; }   // mm/h over the last minute
+  int raw = analogRead(PIN_SOIL); int soil = constrain(map(raw, SOIL_DRY, SOIL_WET, 0, 100), 0, 100);
+  char out[200];
+  snprintf(out, sizeof(out), &quot;{\&quot;node\&quot;:\&quot;%s\&quot;,\&quot;ms\&quot;:%lu,\&quot;tilt_x\&quot;:%.3f,\&quot;tilt_y\&quot;:%.3f,\&quot;vib\&quot;:%.3f,\&quot;rain_mm\&quot;:%.2f,\&quot;rain_rate\&quot;:%.1f,\&quot;soil\&quot;:%d}&quot;,
+           NODE_ID, (unsigned long)now, tx - tiltX0, ty - tiltY0, vibEma, t * MM_PER_TIP, rainRate, soil);
+  Serial.println(out);
+#if USE_MQTT
+  if (WiFi.status() == WL_CONNECTED) { if (!mqtt.connected()) mqtt.connect(NODE_ID); mqtt.loop(); char topic[48]; snprintf(topic, sizeof(topic), &quot;echo/%s/telemetry&quot;, NODE_ID); mqtt.publish(topic, out); }
+#endif
+}
+</script>
+<script src="assets/ui.js"></script>
+<script>
+// firmware viewer
+(location.protocol === "file:" ? Promise.resolve(document.getElementById("fwsrc").textContent) : fetch("firmware/echo_node.ino").then(r => r.ok ? r.text() : Promise.reject())).then(t => {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  document.getElementById("src").innerHTML = esc(t).replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*)/g, '<span class="c">$1</span>').replace(/^(#\w+)/gm, '<span class="k">$1</span>');
+}).catch(() => { document.getElementById("src").textContent = "Open firmware/echo_node.ino to view the source."; });
+
+// live tester
+const $ = id => document.getElementById(id), hist = [], st = $("st");
+function show(d) {
+  if (d.tilt_x != null) $("gx").textContent = (+d.tilt_x).toFixed(2);
+  if (d.tilt_y != null) $("gy").textContent = (+d.tilt_y).toFixed(2);
+  if (d.rain_rate != null) $("gr").textContent = (+d.rain_rate).toFixed(1);
+  if (d.soil != null) $("gs2").textContent = Math.round(d.soil);
+  hist.push([+d.tilt_x || 0, +d.tilt_y || 0]); if (hist.length > 240) hist.shift(); draw();
+}
+function draw() {
+  const c = $("tiltCv"), dpr = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let m = .5; hist.forEach(([a, b]) => m = Math.max(m, Math.abs(a), Math.abs(b))); m *= 1.2;
+  g.strokeStyle = "rgba(255,255,255,.1)"; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+  [[0, "#FF9F0A"], [1, "#BF5AF2"]].forEach(([k, col]) => { g.strokeStyle = col; g.lineWidth = 2.2; g.lineJoin = "round"; g.beginPath(); hist.forEach((p, i) => { const x = w - (hist.length - 1 - i) * w / 240, y = h / 2 - p[k] / m * (h / 2 - 8); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); });
+  g.font = "600 12px Inter Tight, system-ui, sans-serif"; g.fillStyle = "#6E6E73"; g.fillText("±" + m.toFixed(2) + "°", 4, 14); g.fillStyle = "#FF9F0A"; g.fillText("down-slope", w - 140, 14); g.fillStyle = "#BF5AF2"; g.fillText("across", w - 60, 14);
+}
+let timer = null;
+function stopDemo() { if (timer) { clearInterval(timer); timer = null; } }
+$("conn").onclick = async () => {
+  if (!("serial" in navigator)) { st.className = "status err"; st.textContent = "USB needs Chrome or Edge on a laptop. Try the phone option."; return; }
+  try {
+    stopDemo(); const port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 });
+    st.className = "status ok"; st.textContent = "Connected.";
+    const rd = port.readable.pipeThrough(new TextDecoderStream()).getReader(); let buf = "";
+    for (;;) { const { value, done } = await rd.read(); if (done) break; buf += value; let i; while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); try { show(JSON.parse(line)); } catch (e) {} } }
+  } catch (e) { st.className = "status err"; st.textContent = e.name === "NotFoundError" ? "No port chosen." : "Could not open the port. Close the Arduino serial monitor and retry."; }
+};
+$("phone").onclick = async () => {
+  stopDemo();
+  try { if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== "granted") throw new Error("denied"); } } catch (e) { st.className = "status err"; st.textContent = "Motion access was refused."; return; }
+  let got = false, last = 0;
+  addEventListener("deviceorientation", e => { if (e.beta == null) return; got = true; const now = performance.now(); if (now - last < 250) return; last = now; show({ tilt_x: e.beta / 10, tilt_y: e.gamma / 10, rain_rate: 0, soil: 30 }); });
+  st.className = "status"; st.textContent = "Tilt your phone (angles scaled ÷10).";
+  setTimeout(() => { if (!got) { st.className = "status err"; st.textContent = "No tilt sensor found. Open this page on a phone."; } }, 2500);
+};
+$("demo").onclick = () => {
+  stopDemo(); let k = 0; st.className = "status ok"; st.textContent = "Simulated creep: tilt accelerates as rain soaks the slope.";
+  timer = setInterval(() => { k++; const acc = Math.exp(k / 70) - 1; show({ tilt_x: .02 * Math.sin(k / 6) + .012 * acc, tilt_y: .015 * Math.cos(k / 9) + .002 * acc, rain_rate: 4 + 14 * Math.max(0, Math.sin(k / 40)), soil: Math.min(98, 32 + k / 6) }); if (k > 300) { stopDemo(); st.textContent = "Simulation finished."; } }, 120);
+};
+new ResizeObserver(draw).observe($("tiltCv"));
+</script>
+</body>
+</html>

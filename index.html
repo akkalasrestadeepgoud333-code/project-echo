@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO · Know when to move people</title>
+<meta name="description" content="ECHO reads slope movement and tells you what to do, and the last safe moment to do it. Replayed on real collapses.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ui.css">
+<style>
+.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-top:110px;padding-bottom:40px;position:relative;z-index:1}
+.hero .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:36px}
+.viz{margin-top:64px;padding:22px 22px 14px}
+.viz head,.vizh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.vizh b{font-weight:700;font-size:15px}
+#cv{display:block;width:100%;height:260px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.stat b{display:block;font-size:clamp(40px,5vw,64px);font-weight:850;letter-spacing:-.04em;line-height:1}
+.stat span{display:block;margin-top:10px;color:var(--t2);font-size:15px}
+.stat small{display:block;margin-top:4px;color:var(--t3);font-size:13px}
+.note{color:var(--t3);font-size:13.5px;margin-top:14px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:48px}
+.tile{min-height:250px;display:flex;flex-direction:column}
+.tile .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--stroke)}
+.tile .d3{margin-top:auto;padding-top:40px}
+.tile .go{margin-top:18px;font-weight:650;font-size:14.5px;color:var(--t1)}
+.big{text-align:center;padding:40px 0 0}
+.big .d2{max-width:820px;margin:0 auto}
+@media (max-width:860px){.stats,.tiles{grid-template-columns:minmax(0,1fr)}.tile{min-height:0}}
+</style>
+</head>
+<body>
+<nav class="u-nav" aria-label="Main">
+  <a class="u-logo" href="index.html"><svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#FF9F0A"/><stop offset=".5" stop-color="#FF375F"/><stop offset="1" stop-color="#BF5AF2"/></linearGradient></defs><circle cx="15" cy="15" r="3.4" fill="#F5F5F7"/><path d="M15 6.5a8.5 8.5 0 0 1 8.5 8.5" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round"/><path d="M15 2a13 13 0 0 1 13 13" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round" opacity=".5"/><path d="M15 23.5A8.5 8.5 0 0 1 6.5 15" fill="none" stroke="#F5F5F7" stroke-width="2.6" stroke-linecap="round"/></svg>ECHO</a>
+  <div class="u-links"><a href="slope.html">Decide</a><a href="ground.html">3D</a><a href="hardware.html">Sensor</a><a href="method.html">Method</a></div>
+  <a class="btn pri sm" href="slope.html">Open ECHO</a>
+  <button class="u-menu" type="button" aria-expanded="false">Menu</button>
+</nav>
+
+<header class="hero u-wrap">
+  <span class="eyebrow" data-rv><i></i>Slope early warning</span>
+  <h1 class="d1" data-words>Know when to <span class="grad">move people.</span></h1>
+  <p class="lead" data-rv style="--d:.35s">ECHO reads how a slope is moving and tells you what to do, and the last safe moment to do it.</p>
+  <div class="btns" data-rv style="--d:.5s"><a class="btn pri" href="slope.html?autoplay">Replay a real collapse <span class="arrow">→</span></a><a class="btn gho" href="ground.html">3D rehearsal</a></div>
+
+  <div class="card viz" data-rv style="--d:.65s">
+    <div class="vizh"><b>Tunnel du Chambon, French Alps, 2015</b><span class="tag real">Real data</span></div>
+    <canvas id="cv" aria-label="Measured slope movement at Chambon, with the moment ECHO said Prepare and the actual collapse"></canvas>
+  </div>
+</header>
+
+<section class="u-sec u-wrap" aria-label="Results">
+  <h2 class="d2" data-words>Tested on real collapses.</h2>
+  <div class="stats">
+    <div class="card stat" data-rv><b id="s1">–</b><span>deadlines came before the collapse</span><small>Chambon, 2015</small></div>
+    <div class="card stat" data-rv style="--d:.1s"><b id="s2">–</b><span>of warning on noisy satellite data</span><small>Achoma, Peru, 2020</small></div>
+    <div class="card stat" data-rv style="--d:.2s"><b>₹0</b><span>runs in the browser, offline-first</span><small>Open method</small></div>
+  </div>
+  <p class="note" data-rv>Replayed one reading at a time on published data. Two cases are not proof of accuracy. <a href="method.html" style="color:var(--t2)">Method</a></p>
+</section>
+
+<section class="u-sec u-wrap" aria-label="Products">
+  <h2 class="d2" data-words>Three parts. One decision.</h2>
+  <div class="tiles">
+    <a class="card tile" href="slope.html" data-rv>
+      <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5F5F7" stroke-width="2" stroke-linecap="round"><path d="M3 17l5-5 4 3 8-9"/></svg></span>
+      <h3 class="d3">Decide</h3><p>Replay real collapses or stream live data. Get a level, a deadline and a plan.</p><span class="go">Open <span class="arrow">→</span></span></a>
+    <a class="card tile" href="ground.html" data-rv style="--d:.1s">
+      <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5F5F7" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span>
+      <h3 class="d3">3D rehearsal <span class="tag sim" style="vertical-align:4px">Simulated</span></h3><p>Play a monsoon on a mine wall, hill road or tailings dam.</p><span class="go">Open <span class="arrow">→</span></span></a>
+    <a class="card tile" href="hardware.html" data-rv style="--d:.2s">
+      <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5F5F7" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span>
+      <h3 class="d3">Sensor <span class="tag proto" style="vertical-align:4px">Prototype</span></h3><p>A ₹2,800 ESP32 node. Tilt, rain and soil, once a second.</p><span class="go">Open <span class="arrow">→</span></span></a>
+  </div>
+</section>
+
+<section class="u-sec u-wrap big" aria-label="Closing">
+  <h2 class="d2" data-words>Simulate the future before you decide the present.</h2>
+  <div style="margin-top:32px" data-rv><a class="btn pri" href="slope.html?autoplay">Replay a real collapse <span class="arrow">→</span></a></div>
+</section>
+
+<footer class="u-foot"><div class="u-wrap"><span>ECHO · Built at Woxsen University for AGENTIC X 2.0</span><a href="method.html">Method</a><a href="method.html#sources">Sources</a></div></footer>
+
+<script src="assets/cases.js"></script>
+<script src="assets/forecast.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const FC = window.ECHO_FC, C = id => window.ECHO_CASES.find(c => c.id === id);
+  const ch = FC.replay(C("chambon")), ac = FC.replay(C("achoma")), sc = FC.score(ch), sa = FC.score(ac);
+  document.getElementById("s1").textContent = `${sc.actOk}/${sc.actSteps}`;
+  document.getElementById("s2").textContent = sa.firstPrepare === null ? "–" : `${Math.round(sa.firstPrepare)} days`;
+  const prep = ch.steps.find(s => s.lvl >= 2), cv = document.getElementById("cv");
+  let t0 = null;
+  function draw(now) {
+    if (t0 === null) t0 = now; const k = Math.min(1, (now - t0) / 2400), e = 1 - Math.pow(1 - k, 3);
+    const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const P = { l: 6, r: 6, t: 16, b: 26 }, tMax = ch.F + 1, dMax = Math.max(...ch.d) * 1.08;
+    const X = t => P.l + (w - P.l - P.r) * t / tMax, Y = d => h - P.b - (h - P.t - P.b) * d / dMax;
+    g.font = "600 12px Inter Tight, system-ui, sans-serif";
+    const vline = (t, col, label, a) => { g.globalAlpha = a; g.strokeStyle = col; g.setLineDash([4, 5]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(t), P.t); g.lineTo(X(t), h - P.b); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.textAlign = X(t) > w - 120 ? "right" : "left"; g.fillText(label, X(t) + (g.textAlign === "right" ? -8 : 8), P.t + 10); g.globalAlpha = 1; };
+    // reading line, drawn left to right
+    const n = Math.max(2, Math.ceil(ch.t.length * e)), grd = g.createLinearGradient(P.l, 0, w - P.r, 0);
+    grd.addColorStop(0, "#FF9F0A"); grd.addColorStop(.55, "#FF375F"); grd.addColorStop(1, "#BF5AF2");
+    const area = g.createLinearGradient(0, P.t, 0, h - P.b); area.addColorStop(0, "rgba(255,55,95,.22)"); area.addColorStop(1, "rgba(255,55,95,0)");
+    g.beginPath(); for (let i = 0; i < n; i++) i ? g.lineTo(X(ch.t[i]), Y(ch.d[i])) : g.moveTo(X(ch.t[i]), Y(ch.d[i]));
+    g.lineTo(X(ch.t[n - 1]), h - P.b); g.lineTo(X(ch.t[0]), h - P.b); g.fillStyle = area; g.fill();
+    g.beginPath(); for (let i = 0; i < n; i++) i ? g.lineTo(X(ch.t[i]), Y(ch.d[i])) : g.moveTo(X(ch.t[i]), Y(ch.d[i])); g.strokeStyle = grd; g.lineWidth = 2.6; g.lineJoin = "round"; g.stroke();
+    for (let i = 0; i < n; i++) { g.fillStyle = "#F5F5F7"; g.beginPath(); g.arc(X(ch.t[i]), Y(ch.d[i]), 2.2, 0, 7); g.fill(); }
+    if (prep && e > prep.now / tMax) vline(prep.now, "#F5F5F7", "ECHO: Prepare", Math.min(1, (e - prep.now / tMax) * 6));
+    if (e > .97) vline(ch.F, "#FF375F", "Collapse", Math.min(1, (e - .97) * 30));
+    g.fillStyle = "#6E6E73"; g.textAlign = "left"; g.fillText("June 2015", P.l, h - 6); g.textAlign = "right"; g.fillText("July", w - P.r, h - 6);
+    if (k < 1) requestAnimationFrame(draw);
+  }
+  const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { requestAnimationFrame(draw); io.disconnect(); } }); io.observe(cv);
+  new ResizeObserver(() => { if (t0 !== null) { t0 = -1e9; requestAnimationFrame(draw); } }).observe(cv);
+})();
+</script>
+</body>
+</html>

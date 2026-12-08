@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO · Decide</title>
+<meta name="description" content="Replay real slope failures, stream live sensor data and get a decision: what to do, by when, and how sure ECHO is.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+.caselist{display:grid;gap:6px}
+.caselist button{display:block;width:100%;text-align:left;border:1px solid var(--ln2);background:none;border-radius:10px;padding:10px 11px;color:var(--tx2);font-size:12.5px;line-height:1.35}
+.caselist button b{display:block;color:var(--tx);font-size:13.5px;margin-bottom:2px}
+.caselist button[aria-pressed="true"]{border-color:var(--acc);background:rgba(245,165,36,.09)}
+.caselist .real{display:inline-block;font-size:10.5px;font-weight:650;padding:1px 6px;border-radius:4px;background:rgba(53,194,126,.18);color:#8BE3B6;margin-left:6px;vertical-align:1px}
+.caselist .sim{background:rgba(79,182,234,.16);color:#9CD6F5}
+.mpane{display:none}.mpane.on{display:block}
+.livebtns{display:grid;gap:6px}
+.txtarea{width:100%;min-height:86px;background:var(--p2);border:1px solid var(--ln2);border-radius:8px;color:var(--tx);font:12px/1.45 var(--mono);padding:8px;resize:vertical}
+.capout{font-size:12.5px;color:var(--tx2);margin-top:8px}
+.capout b{color:var(--tx)}
+.transport{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--ln);background:var(--p1);flex:none}
+.transport input[type=range]{width:100%;accent-color:var(--acc)}
+.transport .clock{font-variant-numeric:tabular-nums;font-size:13.5px;white-space:nowrap}
+.transport .clock small{display:block;font-size:11px;color:var(--mu)}
+.ibtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--ln2);background:var(--p2);color:var(--tx);display:grid;place-items:center}
+.ibtn[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#2A1800}
+.charts{flex:1;min-height:0;overflow:auto;padding:6px 0 10px}
+.chh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 16px 2px}
+.chh b{font-size:13.5px;font-weight:620}
+.chh span{font-size:12px;color:var(--mu)}
+canvas.ch{display:block;width:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--tx2);padding:2px 16px 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.score{margin:8px 16px 4px;padding:14px 16px;border-radius:12px;background:var(--p2);border:1px solid var(--ln2);display:none}
+.score.on{display:block}
+.score h4{margin:0 0 8px;font-size:15px}
+.score .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.score .row div{background:rgba(0,0,0,.18);border-radius:8px;padding:9px 10px}
+.score .row b{display:block;font-size:20px;font-weight:700;font-variation-settings:"wdth" 72;font-variant-numeric:tabular-nums}
+.score .row span{font-size:11.5px;color:var(--tx2)}
+.score p{margin:10px 0 0;font-size:12.5px;color:var(--tx2)}
+.lvbox{border-radius:12px;padding:14px;margin-bottom:12px;border:1px solid var(--ln2);background:var(--p2)}
+.lvbox small{font-size:11.5px;color:var(--tx2)}
+.lvbox h3{margin:2px 0 4px;font-size:22px;line-height:1.15;font-weight:720;font-variation-settings:"wdth" 76}
+.lvbox p{margin:0;font-size:13px;color:var(--tx2)}
+.lvbox.l0{border-color:rgba(53,194,126,.45);background:linear-gradient(180deg,rgba(53,194,126,.14),rgba(53,194,126,.03))}
+.lvbox.l1{border-color:rgba(242,189,44,.5);background:linear-gradient(180deg,rgba(242,189,44,.14),rgba(242,189,44,.03))}
+.lvbox.l2{border-color:rgba(240,122,42,.55);background:linear-gradient(180deg,rgba(240,122,42,.17),rgba(240,122,42,.03))}
+.lvbox.l3{border-color:rgba(240,84,74,.7);background:linear-gradient(180deg,rgba(240,84,74,.24),rgba(240,84,74,.05))}
+.actby{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:end;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
+.actby b{display:block;margin-top:2px;font-size:26px;font-weight:740;font-variation-settings:"wdth" 70;font-variant-numeric:tabular-nums;line-height:1}
+.actby span{font-size:12px;color:var(--tx2)}
+.actby em{font-style:normal;font-size:12.5px;color:var(--tx);text-align:right}
+.qual{display:inline-flex;gap:6px;align-items:center;font-size:11.5px;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.22);color:var(--tx2);margin-top:8px}
+.qual i{width:7px;height:7px;border-radius:50%;background:var(--g)}
+.qual.bad i{background:var(--o)}
+.plan .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.why{font-size:13px;color:var(--tx2)}
+.why h4{color:var(--tx);font-size:13.5px;margin:14px 0 4px}
+.why p{margin:0 0 8px}
+.aiout{white-space:pre-wrap;font-size:13px;color:var(--tx);background:var(--p2);border:1px solid var(--ln2);border-radius:9px;padding:11px;margin-top:8px}
+.aiout.warn{border-color:var(--o)}
+.prog{height:4px;background:var(--p3);border-radius:4px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;width:0;background:var(--acc)}
+dialog.aidlg .opt{display:block;border:1px solid var(--ln2);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px;color:var(--tx2)}
+dialog.aidlg .opt b{color:var(--tx);display:block;font-size:14px}
+@media (max-width:980px){.work{display:flex;flex-direction:column}.stagewrap{order:1;height:auto}.charts{overflow:visible}.col.right{order:2}.col.left{order:3}.score .row{grid-template-columns:1fr 1fr}.transport{grid-template-columns:auto auto 1fr}.transport .clock{grid-column:1/-1}}
+</style>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body class="app">
+<div class="shell">
+  <header class="bar">
+    <a class="logo" href="index.html"><svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#FF9F0A"/><stop offset=".5" stop-color="#FF375F"/><stop offset="1" stop-color="#BF5AF2"/></linearGradient></defs><circle cx="15" cy="15" r="3.4" fill="#F5F5F7"/><path d="M15 6.5a8.5 8.5 0 0 1 8.5 8.5" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round"/><path d="M15 2a13 13 0 0 1 13 13" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round" opacity=".5"/><path d="M15 23.5A8.5 8.5 0 0 1 6.5 15" fill="none" stroke="#F5F5F7" stroke-width="2.6" stroke-linecap="round"/></svg>ECHO<small>Slope</small></a>
+    <nav class="nav" aria-label="ECHO"><a href="slope.html" aria-current="page">Decide</a><a href="ground.html">3D</a><a href="hardware.html">Sensor</a><a href="method.html">Method</a></nav>
+    <button class="aibtn ui-hide" id="aiBtn" type="button"><i></i><span>Briefing: rules</span></button>
+  </header>
+  <div class="work">
+    <aside class="col left" aria-label="Data and site">
+      <p class="h">Data</p>
+      <div class="seg" id="mode" role="group" aria-label="Data source"><button type="button" data-m="replay" aria-pressed="true">Replay</button><button type="button" data-m="live" aria-pressed="false">Live</button><button type="button" data-m="upload" aria-pressed="false">Upload</button></div>
+      <div class="mpane on" id="m-replay"><div class="caselist" id="caseList" style="margin-top:10px"></div><p class="note" id="caseSrc"></p></div>
+      <div class="mpane" id="m-live">
+        <div class="livebtns" style="margin-top:10px">
+          <button class="btn2" id="serialBtn" type="button">Connect ECHO Node (USB)</button>
+          <button class="ui-hide btn2" id="mqttBtn" type="button">Connect Wi-Fi node (MQTT)</button>
+          <button class="btn2" id="phoneBtn" type="button">Use this phone as a tilt sensor</button>
+          <button class="btn2" id="stopLive" type="button" hidden>Stop live input</button>
+        </div>
+        <div class="fld ui-hide"><label for="pole">Sensor pole height</label><output id="poleO"></output><input type="range" id="pole" min="200" max="3000" step="100" value="1000"></div>
+        <div class="fld ui-hide"><label for="mqttTopic">MQTT topic</label><span></span><input class="txt" id="mqttTopic" type="text" value="echo/N1/telemetry" style="grid-column:1/-1"></div>
+        <p class="note" id="liveNote">Time-compressed for demos: one second counts as one site hour.</p>
+      </div>
+      <div class="mpane" id="m-upload">
+        <p class="note" style="margin-top:10px">Two columns: <b>date</b>, <b>displacement</b>. Samples in <code>samples/</code>.</p>
+        <input type="file" id="csvFile" accept=".csv,.txt" style="font-size:12.5px;margin:6px 0;color:var(--tx2)">
+        <textarea class="txtarea" id="csvTxt" placeholder="2015-06-07 08:36,6.5&#10;2015-06-08 10:35,31.6&#10;…" aria-label="CSV data"></textarea>
+        <div class="fld"><label for="csvFail">Known failure time (optional)</label><span></span><input class="txt" id="csvFail" type="text" placeholder="2015-07-04 12:00" style="grid-column:1/-1"></div>
+        <button class="btn2" id="csvGo" type="button" style="width:100%;margin-top:6px">Replay this data</button>
+        <p class="note" id="csvMsg"></p>
+      </div>
+      <p class="h">Response</p>
+      <div class="fld"><label for="clearH">Time to clear the zone</label><output id="clearHO"></output><input type="range" id="clearH" min="0.25" max="48" step="0.25"></div>
+      <div class="fld"><label for="marginH">Safety margin</label><output id="marginHO"></output><input type="range" id="marginH" min="0" max="72" step="1"></div>
+      <div class="fld ui-hide"><label for="prec">Sensor precision</label><output id="precO"></output><input type="range" id="prec" min="0" max="1000" step="1"></div>
+      <div class="fld ui-hide"><label for="people">People in the danger zone</label><output id="peopleO"></output><input type="range" id="people" min="1" max="500" step="1" value="40"></div>
+      <div class="fld ui-hide"><label for="loss">Cost of a full stop per hour</label><output id="lossO"></output><input type="range" id="loss" min="0" max="2000000" step="10000" value="300000"></div>
+      <div class="ui-hide"><p class="h">Regional alert (CAP)</p>
+      <textarea class="txtarea" id="capTxt" placeholder="Paste a CAP 1.2 alert, e.g. a GSI landslide forecast from SACHET" aria-label="CAP alert XML"></textarea>
+      <div style="display:flex;gap:6px;margin-top:6px"><button class="btn2" id="capGo" type="button" style="flex:1">Apply alert</button><button class="btn2" id="capSample" type="button">Example</button><button class="btn2" id="capClear" type="button">Clear</button></div>
+      <div class="capout" id="capOut"></div></div>
+    </aside>
+
+    <section class="stagewrap" aria-label="Forecast">
+      <div class="transport">
+        <button class="ibtn" id="play" type="button" aria-label="Play replay" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path id="playIc" d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></button>
+        <button class="ibtn" id="reveal" type="button" aria-label="Show the actual failure time" aria-pressed="false" title="Show the actual failure time"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></svg></button>
+        <input type="range" id="step" min="0" max="0" value="0" aria-label="Replay position">
+        <div class="clock" id="clock">–<small>–</small></div>
+      </div>
+      <div class="charts">
+        <div class="chh"><b>Movement</b><span id="chDl">cumulative displacement</span></div>
+        <canvas class="ch" id="chD" height="210" aria-label="Displacement over time"></canvas>
+        <div class="chh"><b>Failure forecast</b><span></span></div>
+        <canvas class="ch" id="chIV" height="230" aria-label="Inverse velocity and failure time forecast"></canvas>
+        <div class="legend"><span><i style="background:#E9EFF3"></i>Readings</span><span><i style="background:#F5A524"></i>ECHO fits</span><span><i style="background:#7D93A4"></i>Textbook single line</span><span><i style="background:rgba(240,84,74,.6)"></i>Credible failure window</span><span><i style="background:#4FB6EA"></i>Act-by</span><span><i style="background:#F0544A"></i>Actual failure</span></div>
+        <div class="chh"><b>Decision level over time</b><span id="lvLegend">Normal · Watch · Prepare and restrict · Clear now</span></div>
+        <canvas class="ch" id="chLv" height="34" aria-label="Decision level timeline"></canvas>
+        <div class="score" id="score"></div>
+      </div>
+    </section>
+
+    <aside class="col right" aria-label="Decision">
+      <div class="lvbox l0" id="lv" aria-live="polite"><small>Decision now</small><h3>–</h3><p>Choose a case to start.</p></div>
+      <div class="tabs" role="tablist"><button data-t="plans" aria-selected="true">Plans</button><button data-t="agents" aria-selected="false">Agents</button><button data-t="orders" aria-selected="false">Orders</button><button class="ui-hide" data-t="why" aria-selected="false">Why</button></div>
+      <div class="pane on" id="p-plans"></div>
+      <div class="pane" id="p-agents"><ol id="log"></ol><div id="aiBox"></div></div>
+      <div class="pane printme" id="p-orders"></div>
+      <div class="pane" id="p-why"></div>
+    </aside>
+  </div>
+</div>
+<dialog class="aidlg" id="aiDlg"><form method="dialog"><h3>Who writes the briefing</h3>
+  <p>ECHO's numbers always come from the forecaster, never from an AI model. The briefing is just the explanation, and you choose who writes it.</p>
+  <label class="opt"><input type="radio" name="ai" value="rules" checked> <b>Rules (default)</b>Instant, offline, no download. Always available.</label>
+  <label class="opt"><input type="radio" name="ai" value="local"> <b>On-device AI (free)</b>Runs Qwen2.5 1.5B inside this browser with WebLLM. No key, no server, nothing leaves your computer. Needs Chrome or Edge with WebGPU and a one-time download of about 1 GB. <span id="gpuNote"></span><span class="prog" id="aiProg" hidden><i></i></span></label>
+  <label class="opt"><input type="radio" name="ai" value="claude"> <b>Your own Claude API key (paid, optional)</b>Off by default. Only use this if you already pay for an Anthropic key.</label>
+  <div class="row"><span></span><button value="cancel" class="ghost">Cancel</button><button value="save" class="solid">Use this</button></div></form></dialog>
+<button id="claudeHidden" type="button" hidden><span></span></button>
+<script src="assets/ai.js"></script>
+<script src="assets/localai.js"></script>
+<script src="assets/cases.js"></script>
+<script src="assets/forecast.js"></script>
+<script src="assets/ground-core.js"></script>
+<script src="assets/slope-app.js"></script>
+<script src="assets/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO · 3D rehearsal</title>
+<meta name="description" content="Sensor-driven early warning for mine walls, hill-road cuts and tailings dams: live sensors, inverse-velocity failure forecasts, TARP levels, and AI agents that choose the response.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>
+#scene{position:relative;flex:1;min-height:0;cursor:grab;touch-action:none}
+#scene canvas{display:block;width:100%;height:100%}
+#scene:active{cursor:grabbing}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--tx2);z-index:2}
+#pins{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.pin{position:absolute;left:0;top:0;font-size:11.5px;font-weight:650;padding:3px 7px;border-radius:6px;white-space:nowrap;background:rgba(9,18,27,.86);color:#fff;border:1px solid rgba(255,255,255,.2);pointer-events:auto;cursor:pointer}
+.pin.l1{border-color:var(--y);color:#FFE6A3}.pin.l2{border-color:var(--o);color:#FFC9A3}.pin.l3{border-color:var(--r);color:#FFC2BC;background:rgba(80,10,6,.85)}.pin.sel{outline:2px solid #fff}
+.hudL{top:12px;left:12px;padding:10px 13px;min-width:230px}
+.hudL strong{display:block;font-size:26px;line-height:1;font-weight:680;font-variation-settings:"wdth" 70;font-variant-numeric:tabular-nums}
+.hudL span{display:block;font-size:12.5px;color:var(--tx2);margin-top:4px}
+.tarp{top:12px;right:12px;padding:10px 13px;width:250px}
+.tarp small{display:block;font-size:11.5px;color:var(--mu)}
+.tarp b{display:block;font-size:20px;font-weight:700;margin:2px 0}
+.tarp p{margin:0;font-size:12.5px;color:var(--tx2)}
+.tarp.l0{border-color:rgba(53,194,126,.45)}.tarp.l1{border-color:rgba(242,189,44,.6)}.tarp.l2{border-color:rgba(240,122,42,.7)}.tarp.l3{border-color:rgba(240,84,74,.9);background:rgba(60,10,8,.85)}
+.charts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ln);border-top:1px solid var(--ln);flex:none}
+.chart{background:var(--p1);padding:8px 10px 6px;min-width:0}
+.chart h4{margin:0 0 2px;font-size:11.5px;font-weight:600;color:var(--tx2)}
+.chart h4 b{display:block;color:var(--tx);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart canvas{display:block;width:100%;height:96px}
+.timebar{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:8px 14px;background:var(--p1);border-top:1px solid var(--ln);flex:none}
+#play{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#0B1620;display:grid;place-items:center}
+#time{width:100%;accent-color:var(--acc)}
+.tl{font-size:12px;color:var(--mu);white-space:nowrap}
+.sensors{list-style:none;margin:0;padding:0}
+.sensors li{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:13px}
+.sensors li:hover{background:var(--p2)}
+.sensors li.sel{background:var(--p3)}
+.sensors i{width:10px;height:10px;border-radius:3px;background:var(--g)}
+.sensors i.l1{background:var(--y)}.sensors i.l2{background:var(--o)}.sensors i.l3{background:var(--r)}
+.sensors span{font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}
+.live{border:1px solid var(--ln2);border-radius:10px;padding:10px;margin-top:6px}
+.live p{margin:0 0 8px;font-size:12.5px;color:var(--tx2)}
+.live .row{display:flex;gap:6px;flex-wrap:wrap}
+.live .stat{margin-top:8px;font:12px var(--mono);color:var(--tx2);white-space:pre-wrap}
+.live.on{border-color:var(--g)}
+.tarpTable{width:100%;border-collapse:collapse;font-size:12.5px}
+.tarpTable td{border-top:1px solid #DCE1E4;padding:6px 6px 6px 0;vertical-align:top}
+.tarpTable td:first-child{width:74px}
+@media (max-width:980px){.charts{grid-template-columns:1fr 1fr}.tarp{width:auto;left:12px;top:auto;bottom:12px}}
+#cases{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.seglink{display:block;text-align:center;color:var(--tx2);font-size:12.5px;padding:7px 6px;border-radius:6px;white-space:nowrap;text-decoration:none;border:1px dashed var(--ln)}
+.seglink:hover{color:var(--tx);border-color:var(--tx2)}
+</style>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body class="app">
+<div class="shell">
+  <header class="bar">
+    <a class="logo" href="index.html"><svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#FF9F0A"/><stop offset=".5" stop-color="#FF375F"/><stop offset="1" stop-color="#BF5AF2"/></linearGradient></defs><circle cx="15" cy="15" r="3.4" fill="#F5F5F7"/><path d="M15 6.5a8.5 8.5 0 0 1 8.5 8.5" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round"/><path d="M15 2a13 13 0 0 1 13 13" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round" opacity=".5"/><path d="M15 23.5A8.5 8.5 0 0 1 6.5 15" fill="none" stroke="#F5F5F7" stroke-width="2.6" stroke-linecap="round"/></svg>ECHO<small>Rehearse · simulated</small></a>
+    <nav class="nav" aria-label="ECHO"><a href="slope.html">Decide</a><a href="ground.html" aria-current="page">3D</a><a href="hardware.html">Sensor</a><a href="method.html">Method</a></nav>
+    <button class="aibtn ui-hide" id="aiBtn" type="button"><i></i><span>Rule-based agents</span></button>
+  </header>
+  <div class="work">
+    <aside class="col left" aria-label="Site and sensors">
+      <p class="h">Site</p>
+      <div class="seg" id="cases" role="group" aria-label="Site type"><button type="button" data-case="mine" aria-pressed="true">Mine wall</button><button type="button" data-case="tailings" aria-pressed="false">Tailings dam</button><button type="button" data-case="road" aria-pressed="false">Hill road</button><a class="seglink" href="campus/index.html" title="Woxsen University campus: when to use solar, batteries or mains">Woxsen campus ↗</a></div>
+      <p class="note" id="place"></p>
+      <p class="h">Rain over the next 72 hours <span class="src" id="rainSrc"><i></i>scenario</span></p>
+      <div class="chipset" id="rains"><button type="button" data-r="monsoon" aria-pressed="true">Monsoon burst</button><button type="button" data-r="cloudburst" aria-pressed="false">Cloudburst</button><button type="button" data-r="steady" aria-pressed="false">Steady rain</button><button type="button" data-r="dry" aria-pressed="false">Dry</button><button type="button" data-r="live" aria-pressed="false">Live forecast</button></div>
+      <p class="note" id="rainTxt"></p>
+      <p class="h">Your actions</p>
+      <div class="tog" id="blastRow"><div>Stop blasting<small>Removes blast vibration from the wall</small></div><label class="tg"><input type="checkbox" id="aBlast"><span></span></label></div>
+      <div class="tog"><div>Drain the slope now<small>Horizontal drains or pumps: effective after 6 h</small></div><label class="tg"><input type="checkbox" id="aDrain"><span></span></label></div>
+      <div class="tog"><div>Unload or buttress<small>Cut back the crest or add a toe berm: effective after 12 h</small></div><label class="tg"><input type="checkbox" id="aUnload"><span></span></label></div>
+      <div class="fld"><label for="aEvac">Clear people</label><span></span><select id="aEvac"><option value="visual">Only when inspectors see cracks</option><option value="L3">At TARP level 3</option><option value="L2" selected>At TARP level 2</option><option value="L1">At TARP level 1</option><option value="now">Now, for 72 hours</option></select></div>
+      <div class="tog"><div>Clear only the zones at risk<small>Uses the sensor network to keep other areas working</small></div><label class="tg"><input type="checkbox" id="aTarget"><span></span></label></div>
+      <p class="h">Sensors <span id="sensCount"></span></p>
+      <ul class="sensors" id="sensors"></ul>
+      <p class="h ui-hide">Live sensor</p>
+      <div class="live ui-hide" id="liveBox"><p>Show real readings on the selected sensor here. They light the sensor and charts only. For decisions from live data, use <a href="slope.html">ECHO Decide › Live</a>.</p>
+        <div class="row"><button class="btn2" id="serialBtn" type="button">Connect ECHO Node (USB)</button><button class="btn2" id="phoneBtn" type="button">Use this phone</button><button class="btn2" id="liveStop" type="button" hidden>Stop</button></div>
+        <div class="stat" id="liveStat"></div></div>
+      <button class="btn wide" id="run" type="button" style="margin-top:14px"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Run ECHO agents</button>
+    </aside>
+    <section class="stagewrap" aria-label="Slope digital twin">
+      <div id="scene"><div id="loading">Loading the 3D slope…</div><div id="pins"></div>
+        <div class="hud glass hudL"><strong id="clock">T+0 h</strong><span id="clockSub"></span></div>
+        <div class="hud glass tarp l0" id="tarp"><small id="tarpZone">Site status</small><b id="tarpLvl">Level 0 · Normal</b><p id="tarpTxt"></p></div>
+      </div>
+      <div class="charts">
+        <div class="chart"><h4>Movement <b id="cDisp"></b></h4><canvas id="chDisp"></canvas></div>
+        <div class="chart"><h4>Inverse velocity <b id="cIV"></b></h4><canvas id="chIV"></canvas></div>
+        <div class="chart"><h4>Water pressure, rain <b id="cPz"></b></h4><canvas id="chPz"></canvas></div>
+        <div class="chart"><h4>Factor of safety <b id="cFS"></b></h4><canvas id="chFS"></canvas></div>
+      </div>
+      <div class="timebar"><button id="play" type="button" aria-label="Play"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg></button><input type="range" id="time" min="0" max="432" value="0" aria-label="Time"><span class="tl" id="tl">1 s = 2 h</span></div>
+    </section>
+    <aside class="col right" aria-label="Agents">
+      <ol class="steps" id="steps"><li data-s="1">Read</li><li data-s="2">Draft</li><li data-s="3">Simulate</li><li data-s="4">Score</li><li data-s="5">Challenge</li><li data-s="6">Decide</li></ol>
+      <div class="tabs" role="tablist"><button data-t="plans" aria-selected="true">Plans</button><button data-t="critic" aria-selected="false">Critic</button><button data-t="tarpdoc" aria-selected="false">TARP plan</button><button class="ui-hide" data-t="alerts" aria-selected="false">Alerts</button><button class="ui-hide" data-t="log" aria-selected="false">Log</button></div>
+      <div class="pane on" id="p-plans"><p class="empty">Press <b>Run ECHO agents</b>.</p></div>
+      <div class="pane" id="p-critic"><p class="empty">The critic reviews the leading plan.</p></div>
+      <div class="pane printme" id="p-tarpdoc"><p class="empty">The TARP is issued after the run.</p></div>
+      <div class="pane" id="p-alerts"><p class="empty">Alerts appear after the run.</p></div>
+      <div class="pane" id="p-log"><ol id="log"></ol></div>
+    </aside>
+  </div>
+</div>
+<script src="assets/ai.js"></script>
+<script src="assets/ground-core.js"></script>
+<script type="module">
+// ECHO Ground app: 3D slope twin, sensors, charts, live hardware, agents.
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const G = window.ECHO_GROUND, $ = id => document.getElementById(id), DT = G.DT, STEPS = 432;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = n => Math.round(n).toLocaleString("en-IN");
+const inr = v => v >= 1e7 ? `₹${(v / 1e7).toFixed(1)} cr` : v >= 1e5 ? `₹${(v / 1e5).toFixed(1)} lakh` : `₹${fmt(v)}`;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LV = ["Level 0 · Normal", "Level 1 · Alert", "Level 2 · Action", "Level 3 · Evacuate"], LCOL = ["#35C27E", "#F2BD2C", "#F07A2A", "#F0544A"];
+
+const S = { cs: "mine", rain: "monsoon", liveRain: null, act: { blastStop: false, dewaterAt: null, unloadAt: null, evac: "L2", targeted: false }, sel: 3, step: 0 };
+let sim = null, rainArr = null;
+
+// ---------- inputs
+function caseUI() { const C = G.CASES[S.cs];
+  document.querySelectorAll("#cases button").forEach(b => b.setAttribute("aria-pressed", b.dataset.case === S.cs));
+  $("place").textContent = `${C.name} · ${C.place} · ${C.height} m high at ${C.beta}° · ${C.zones.length} sensor nodes`;
+  $("blastRow").style.display = C.blast ? "" : "none"; if (!C.blast) { S.act.blastStop = false; $("aBlast").checked = false; } }
+$("cases").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.cs = b.dataset.case; caseUI(); clearAgents(); buildScene(); resim(true); if (S.rain === "live") loadLiveRain(); });
+$("rains").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.rain = b.dataset.r; document.querySelectorAll("#rains button").forEach(x => x.setAttribute("aria-pressed", x === b)); clearAgents(); if (S.rain === "live") loadLiveRain(); else resim(); });
+$("aBlast").addEventListener("change", e => { S.act.blastStop = e.target.checked; resim(); });
+$("aDrain").addEventListener("change", e => { S.act.dewaterAt = e.target.checked ? 0 : null; resim(); });
+$("aUnload").addEventListener("change", e => { S.act.unloadAt = e.target.checked ? 0 : null; resim(); });
+$("aEvac").addEventListener("change", e => { S.act.evac = e.target.value; resim(); });
+$("aTarget").addEventListener("change", e => { S.act.targeted = e.target.checked; resim(); });
+function setActUI(a) { S.act = { ...a }; $("aBlast").checked = !!a.blastStop; $("aDrain").checked = a.dewaterAt !== null && a.dewaterAt !== undefined; $("aUnload").checked = a.unloadAt !== null && a.unloadAt !== undefined; $("aEvac").value = a.evac; $("aTarget").checked = !!a.targeted; }
+async function loadLiveRain() {
+  const C = G.CASES[S.cs]; $("rainSrc").className = "src"; $("rainSrc").lastChild.textContent = "loading forecast…";
+  try { const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${C.lat}&longitude=${C.lon}&hourly=precipitation&forecast_days=3&timezone=auto`).then(r => { if (!r.ok) throw 0; return r.json(); });
+    const now = new Date(), i0 = Math.max(0, j.hourly.time.findIndex(t => t.slice(11, 13) === String(now.getHours()).padStart(2, "0") && t.slice(0, 10) === j.hourly.time[0].slice(0, 10)));
+    S.liveRain = j.hourly.precipitation.slice(i0, i0 + 72); $("rainSrc").className = "src live"; $("rainSrc").lastChild.textContent = "Open-Meteo · live";
+  } catch (e) { S.liveRain = null; $("rainSrc").className = "src"; $("rainSrc").lastChild.textContent = "forecast unavailable offline"; }
+  resim();
+}
+function resim(keepSel) {
+  rainArr = G.rainScenario(S.rain === "live" ? (S.liveRain ? "live" : "dry") : S.rain, S.liveRain);
+  sim = G.simulate(S.cs, rainArr, S.act);
+  const tot = rainArr.reduce((a, b) => a + b, 0), pk = Math.max(...rainArr);
+  $("rainTxt").textContent = `${fmt(tot)} mm in 72 h, peak ${pk.toFixed(0)} mm/h${S.rain === "live" && !S.liveRain ? " (no forecast available offline: showing dry)" : ""}.`;
+  if (S.rain !== "live") { $("rainSrc").className = "src"; $("rainSrc").lastChild.textContent = "scenario"; }
+  if (!keepSel) { /* keep the user's selection */ } else S.sel = weakest();
+  renderSensors(); setStep(S.step);
+}
+const weakest = () => { let w = 0, mn = 9; sim.series.forEach((s, i) => { const m = Math.min(...s.fs); if (m < mn) { mn = m; w = i; } }); return w; };
+
+// ---------- sensors list
+function levelAt(i, s) { return sim.series[i].tarp[Math.min(s, sim.series[i].tarp.length - 1)]; }
+function renderSensors() { const C = G.CASES[S.cs];
+  $("sensCount").textContent = `${C.zones.length} nodes`;
+  $("sensors").innerHTML = C.zones.map((z, i) => { const l = live.on && i === S.sel ? live.level : levelAt(i, S.step), v = live.on && i === S.sel ? live.v : sim.series[i].v[S.step];
+    return `<li class="${i === S.sel ? "sel" : ""}" data-i="${i}"><i class="l${l}"></i>${esc(z)}<span>${sim.series[i].failed || v >= 60 ? "FAILED" : v.toFixed(2) + " mm/h"}</span></li>`; }).join(""); }
+$("sensors").addEventListener("click", e => { const li = e.target.closest("li"); if (!li) return; S.sel = +li.dataset.i; renderSensors(); drawCharts(); updatePins(); });
+
+// ---------- time
+function setStep(s) { S.step = Math.max(0, Math.min(STEPS, Math.round(s))); $("time").value = S.step; const t = S.step * DT, C = G.CASES[S.cs];
+  const d = new Date(); d.setMinutes(0, 0, 0); d.setTime(d.getTime() + t * 3600e3);
+  $("clock").textContent = `T+${t.toFixed(t < 10 ? 1 : 0)} h`; const r = rainArr[Math.min(71, Math.floor(t))];
+  const fails = sim.failures.filter(f => f.t <= t);
+  $("clockSub").innerHTML = `${d.toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" })} · rain ${r.toFixed(1)} mm/h${fails.length ? `<br><b style="color:#FF9C94">${fails.length} zone${fails.length > 1 ? "s" : ""} failed</b>` : ""}`;
+  let lv = 0, zi = -1; for (let i = 0; i < C.zones.length; i++) { const l = levelAt(i, S.step); if (l > lv) { lv = l; zi = i; } } if (live.on) { if (live.level > lv) { lv = live.level; zi = S.sel; } }
+  $("tarp").className = "hud glass tarp l" + lv; $("tarpLvl").textContent = LV[lv]; $("tarpZone").textContent = zi >= 0 ? `Highest: ${C.zones[zi]}` : "Site status";
+  $("tarpTxt").textContent = [`All sensors within normal movement.`, `Increase monitoring to every 10 minutes; geotechnical engineer inspects.`, `Stop work below the zone; pull people back; prepare evacuation.`, `Evacuate the area now; close access; notify authorities.`][lv];
+  renderSensors(); drawCharts(); updateScene(); }
+$("time").addEventListener("input", e => { pause(); setStep(+e.target.value); });
+let playing = false, raf = 0, last = 0;
+function play() { if (S.step >= STEPS) setStep(0); playing = true; $("play").innerHTML = `<svg width="12" height="12" viewBox="0 0 14 14"><rect x="3" y="2" width="3" height="10" fill="currentColor"/><rect x="8" y="2" width="3" height="10" fill="currentColor"/></svg>`; last = performance.now(); raf = requestAnimationFrame(tick); }
+function pause() { playing = false; cancelAnimationFrame(raf); $("play").innerHTML = `<svg width="12" height="12" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>`; }
+let acc = 0; function tick(now) { if (!playing) return; acc += (now - last) / 1000 * 12; last = now; if (acc >= 1) { const k = Math.floor(acc); acc -= k; if (S.step + k >= STEPS) { setStep(STEPS); pause(); return; } setStep(S.step + k); } raf = requestAnimationFrame(tick); }
+$("play").addEventListener("click", () => playing ? pause() : play());
+
+// ---------- charts
+function cv(id) { const c = $(id), w = c.clientWidth || 200, h = c.clientHeight || 96, dpr = Math.min(2, devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr; const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
+function axes(g, w, h, t) { g.strokeStyle = "#22384A"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, h - 12); g.lineTo(w, h - 12); g.stroke(); g.fillStyle = "#7D93A4"; g.font = "10px Archivo, sans-serif"; [0, 24, 48, 72].forEach(x => g.fillText(x + "h", Math.min(w - 18, x / 72 * w), h - 1)); g.strokeStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.moveTo(t / 72 * w, 0); g.lineTo(t / 72 * w, h - 12); g.stroke(); }
+function line(g, arr, w, h, mx, col, lw = 1.6, upto) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); const n = upto ?? arr.length; for (let k = 0; k < n; k++) { const x = k / STEPS * w, y = (h - 12) - Math.min(1, arr[k] / mx) * (h - 16); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+function drawCharts() {
+  if (live.on) return drawLiveCharts();
+  const s = sim.series[S.sel], t = S.step * DT, C = G.CASES[S.cs], n = S.step + 1;
+  // movement
+  { const [g, w, h] = cv("chDisp"); const mx = Math.max(5, ...s.disp); axes(g, w, h, t); g.fillStyle = "rgba(79,182,234,.15)"; line(g, s.disp, w, h, mx, "#4FB6EA", 2, n); const vm = Math.max(C.thr[2] * 1.3, ...s.v.slice(0, n).map(v => Math.min(v, 60))); line(g, s.v.map(v => Math.min(v, 60)), w, h, vm, "#F5A524", 1.2, n);
+    [1, 2].forEach(L => { const y = (h - 12) - C.thr[L] / vm * (h - 16); g.setLineDash([3, 3]); g.strokeStyle = LCOL[L + 1 > 3 ? 3 : L + 1]; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); });
+    $("cDisp").textContent = `${s.disp[S.step].toFixed(1)} mm · ${Math.min(s.v[S.step], 60).toFixed(2)} mm/h`; }
+  // inverse velocity
+  { const [g, w, h] = cv("chIV"); axes(g, w, h, t); const iv = s.v.map(v => v > 1e-3 ? 1 / v : 0), mx = Math.max(1, ...iv.slice(0, n)); g.fillStyle = "#C98CE6";
+    for (let k = 0; k < n; k += 3) { const y = (h - 12) - Math.min(1, iv[k] / mx) * (h - 16); g.fillRect(k / STEPS * w - 1, y - 1, 2, 2); }
+    const f = G.inverseVelocity(s, S.step);
+    if (f && f.trend === "accelerating" && f.tf > t - .1) { const x0 = Math.max(0, t - 12), y0 = f.a + f.b * x0; g.strokeStyle = "#F0544A"; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0 / 72 * w, (h - 12) - Math.min(1, y0 / mx) * (h - 16)); g.lineTo(Math.min(72, f.tf) / 72 * w, h - 12); g.stroke(); g.setLineDash([]);
+      g.fillStyle = "#F0544A"; g.beginPath(); g.arc(Math.min(72, f.tf) / 72 * w, h - 12, 4, 0, 7); g.fill(); $("cIV").textContent = `failure forecast T+${Math.max(t, f.tf).toFixed(1)} h (±${Math.min(9, f.span).toFixed(1)})`; }
+    else if (s.v[S.step] >= 60) $("cIV").textContent = "failed";
+    else if (f && f.trend === "accelerating") { g.fillStyle = "#F0544A"; g.beginPath(); g.arc(t / 72 * w, h - 12, 4, 0, 7); g.fill(); $("cIV").textContent = "accelerating · forecast failure time reached"; }
+    else $("cIV").textContent = "no accelerating trend"; }
+  // water pressure
+  { const [g, w, h] = cv("chPz"); axes(g, w, h, t); const pz = s.m.map(m => m * C.z * 9.81), mx = C.z * 9.81; const rm = Math.max(5, ...rainArr);
+    g.fillStyle = "rgba(79,182,234,.55)"; for (let hh = 0; hh < 72; hh++) { const bh = rainArr[hh] / rm * (h - 16) * .6; g.fillRect(hh / 72 * w, h - 12 - bh, w / 72 - .5, bh); }
+    line(g, pz, w, h, mx, "#5ED0E0", 2, n); $("cPz").textContent = `${(pz[S.step]).toFixed(0)} kPa · ${rainArr[Math.min(71, Math.floor(t))].toFixed(1)} mm/h`; }
+  // factor of safety
+  { const [g, w, h] = cv("chFS"); axes(g, w, h, t); const lo = .8, hi = 1.3, Y = v => (h - 12) - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (h - 16);
+    g.setLineDash([3, 3]); g.strokeStyle = "#F0544A"; g.beginPath(); g.moveTo(0, Y(1)); g.lineTo(w, Y(1)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = "#35C27E"; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < n; k++) { const x = k / STEPS * w; k ? g.lineTo(x, Y(s.fs[k])) : g.moveTo(x, Y(s.fs[k])); } g.stroke();
+    $("cFS").textContent = s.fs[S.step].toFixed(2); }
+}
+
+// ---------- 3D scene
+const host = $("scene"); let renderer, scene, camera, controls, terrain, tri = null, posBase = null, wInfl = null, zoneOf = null, colBase = null, sensorsG = null, movers = [], rain = null, water = null, pinEls = [];
+const NX = 150, ND = 100, WX = 440, DD = 320;
+function profile(cs, x, d) {
+  if (cs === "mine") { if (d < 70) return -1 + .6 * Math.sin(x / 40) * .5; if (d < 170) { const s = (d - 70) / 100, k = Math.floor(s * 9), f = s * 9 - k; return 10 * k + 10 * Math.min(1, f / .42) + Math.sin(x / 23 + d / 17) * .6; } return 90 + (d - 170) * .08 + Math.sin(x / 50) * 2; }
+  if (cs === "road") { if (d < 40) return -8; if (d < 55) return -8 + (d - 40) / 15 * 8; if (d < 68) return 0; if (d < 103) return (d - 68) / 35 * 45 + Math.sin(x / 15 + d / 7) * .8; return 45 + (d - 103) * .32 + Math.sin(x / 33) * 4 + Math.cos(d / 19) * 3; }
+  if (d < 90) return 0; if (d < 153) return (d - 90) / 63 * 28; if (d < 163) return 28; return 26;
+}
+function faceRange(cs) { return cs === "mine" ? [70, 170] : cs === "road" ? [68, 103] : [90, 153]; }
+function zonePos(cs, i) { const xs = -175 + i * 50;
+  if (cs === "mine") { const ds = [86, 86, 116, 116, 116, 146, 146, 166][i]; return [xs, ds]; }
+  return [xs, cs === "road" ? 86 : 122]; }
+function baseColor(cs, x, d, h) {
+  const n = (Math.sin(x * .7) * Math.cos(d * .9) + Math.sin(x * .13 + d * .21)) * .04;
+  if (cs === "mine") { if (d < 70) return [.24 + n, .23 + n, .22 + n]; if (d < 170) { const band = Math.sin(h * 1.7) * .05; return [.5 + band + n, .42 + band + n, .32 + n]; } return [.32 + n, .38 + n, .22 + n]; }
+  if (cs === "road") { if (d < 40) return [.15, .25, .3]; if (d >= 55 && d < 68) return [.18, .18, .19]; if (d < 103 && d >= 68) return [.46 + n, .4 + n, .33 + n]; return [.2 + n, .32 + n, .16 + n]; }
+  if (d < 90) return [.28 + n, .36 + n, .2 + n]; if (d < 153) return [.4 + n, .37 + n, .3 + n]; if (d < 163) return [.45, .42, .36]; return [.62 + n, .58 + n, .5 + n];
+}
+function initThree() {
+  renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
+  renderer.shadowMap.enabled = true; host.appendChild(renderer.domElement); renderer.domElement.setAttribute("aria-label", "3D slope with sensor nodes. Drag to rotate, scroll to zoom.");
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x0e1a24); scene.fog = new THREE.Fog(0x0e1a24, 500, 1100);
+  camera = new THREE.PerspectiveCamera(40, 1, 1, 4000); controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * .47;
+  scene.add(new THREE.HemisphereLight(0xcfe2ff, 0x3a3226, 1.1)); const sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(-200, 300, 150); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -300, right: 300, top: 300, bottom: -300, far: 1200 }); scene.add(sun);
+  const rg = new THREE.BufferGeometry(), rp = new Float32Array(2400 * 6); for (let i = 0; i < 2400; i++) { const x = (Math.random() - .5) * 500, y = Math.random() * 200, z = -Math.random() * 330; rp.set([x, y, z, x - 1, y - 7, z], i * 6); }
+  rg.setAttribute("position", new THREE.BufferAttribute(rp, 3)); rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xbcd6ec, transparent: true, opacity: .35 })); scene.add(rain);
+  const ro = new ResizeObserver(size); ro.observe(host); size();
+  renderer.domElement.addEventListener("click", ev => { const r = renderer.domElement.getBoundingClientRect(), m = new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), ray = new THREE.Raycaster(); ray.setFromCamera(m, camera);
+    const hit = ray.intersectObjects(sensorsG ? sensorsG.children : [], true)[0]; if (hit) { let o = hit.object; while (o && o.userData.zone === undefined) o = o.parent; if (o) { S.sel = o.userData.zone; renderSensors(); drawCharts(); updatePins(); } } });
+  loop();
+}
+function size() { if (!renderer) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function buildScene() {
+  if (!scene) return; [terrain, sensorsG, water, ...movers].forEach(o => o && scene.remove(o)); movers = []; pinEls.forEach(p => p.remove()); pinEls = [];
+  const cs = S.cs, geo = new THREE.PlaneGeometry(WX, DD, NX, ND); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -DD / 2);
+  const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), nZ = G.CASES[cs].zones.length; wInfl = new Float32Array(pos.count); zoneOf = new Int8Array(pos.count).fill(-1);
+  const [f0, f1] = faceRange(cs);
+  for (let k = 0; k < pos.count; k++) { const x = pos.getX(k), d = -pos.getZ(k), h = profile(cs, x, d); pos.setY(k, h); const c = baseColor(cs, x, d, h); cols.set(c, k * 3);
+    if (d > f0 - 6 && d < f1 + 8) { let best = -1, bw = 0; for (let i = 0; i < nZ; i++) { const [zx, zd] = zonePos(cs, i), w = Math.exp(-((x - zx) ** 2) / (2 * 20 ** 2) - ((d - zd) ** 2) / (2 * 16 ** 2)); if (w > bw) { bw = w; best = i; } } if (bw > .05) { zoneOf[k] = best; wInfl[k] = bw; } } }
+  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
+  // shade by steepness: rock faces darker and warmer, benches and flats dusty and light
+  const nrm = geo.attributes.normal; for (let k = 0; k < pos.count; k++) { const ny = nrm.getY(k), steep = 1 - Math.max(0, Math.min(1, (ny - .35) / .6)); const d = -pos.getZ(k);
+    if (cs === "mine" && d > 68 && d < 172) { cols[k * 3] *= 1 - .28 * steep + .18 * (1 - steep); cols[k * 3 + 1] *= 1 - .36 * steep + .16 * (1 - steep); cols[k * 3 + 2] *= 1 - .42 * steep + .12 * (1 - steep); }
+    else if (steep > .3) { cols[k * 3] *= .85; cols[k * 3 + 1] *= .8; cols[k * 3 + 2] *= .78; } }
+  geo.attributes.color.needsUpdate = true; posBase = Float32Array.from(pos.array); colBase = Float32Array.from(cols);
+  terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, flatShading: false })); terrain.receiveShadow = terrain.castShadow = true; scene.add(terrain);
+  if (cs !== "mine") { const wg = new THREE.PlaneGeometry(cs === "road" ? WX : WX, cs === "road" ? 40 : 140); wg.rotateX(-Math.PI / 2); water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: cs === "road" ? 0x2f6f86 : 0x4f7d7a, roughness: .25, metalness: .1, transparent: true, opacity: .88 }));
+    water.position.set(0, cs === "road" ? -6.5 : 26.6, cs === "road" ? -20 : -250); scene.add(water); } else water = null;
+  // sensors
+  sensorsG = new THREE.Group(); for (let i = 0; i < nZ; i++) { const [zx, zd] = zonePos(cs, i), h = profile(cs, zx, zd), g = new THREE.Group(); g.userData.zone = i;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 7, 8), new THREE.MeshStandardMaterial({ color: 0xb8c4cc, metalness: .5, roughness: .4 })); pole.position.y = 3.5;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 1.4), new THREE.MeshStandardMaterial({ color: 0xe8edf0, roughness: .6 })); box.position.y = 6;
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(3, .15, 2), new THREE.MeshStandardMaterial({ color: 0x1b2d4a, metalness: .4, roughness: .3 })); panel.position.y = 7.4; panel.rotation.x = -.3;
+    const led = new THREE.Mesh(new THREE.SphereGeometry(1.3, 16, 12), new THREE.MeshBasicMaterial({ color: 0x35C27E })); led.position.y = 9.4; g.userData.led = led;
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(6, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 6;
+    g.add(pole, box, panel, led, hit); g.position.set(zx, h, -zd); g.userData.base = g.position.clone(); sensorsG.add(g);
+    const p = document.createElement("div"); p.className = "pin"; p.textContent = G.CASES[cs].zones[i]; p.addEventListener("click", () => { S.sel = i; renderSensors(); drawCharts(); updatePins(); }); $("pins").appendChild(p); pinEls.push(p); }
+  scene.add(sensorsG);
+  // movers: trucks / vehicles / houses
+  const mk = (w, h, d, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: .6 })); m.castShadow = true; return m; };
+  if (cs === "mine") for (let i = 0; i < 6; i++) { const t = mk(9, 5, 5, 0xf2b43a); t.userData = { kind: "truck", off: i * 70, d: 30 + (i % 2) * 18 }; scene.add(t); movers.push(t); }
+  if (cs === "road") for (let i = 0; i < 9; i++) { const t = mk(i % 3 ? 4.5 : 9, i % 3 ? 2 : 3.4, 2.2, [0xd9483b, 0xe8edf0, 0x3f7fbf, 0xf2b43a][i % 4]); t.userData = { kind: "car", off: i * 48, lane: i % 2 }; scene.add(t); movers.push(t); }
+  if (cs === "tailings") for (let i = 0; i < 26; i++) { const hgt = 4 + (i % 3) * 2, b = mk(8, hgt, 8, [0xc9b79c, 0xa89f94, 0xb36b4a][i % 3]); b.position.set(-160 + (i % 13) * 26 + (i > 12 ? 10 : 0), hgt / 2, -(22 + (i > 12 ? 30 : 0))); scene.add(b); movers.push(b); }
+  // camera
+  const V = { mine: [[-250, 215, 120], [10, 35, -125]], road: [[-200, 140, 90], [0, 22, -85]], tailings: [[-230, 170, 110], [0, 12, -120]] }[cs];
+  camera.position.set(...V[0]); controls.target.set(...V[1]); controls.update();
+  $("loading").style.display = "none";
+}
+function updateScene() {
+  if (!terrain || !sim) return; const pos = terrain.geometry.attributes.position, col = terrain.geometry.attributes.color, t = S.step * DT, n = sim.series.length;
+  const disp = [], lvl = [], slide = [];
+  for (let i = 0; i < n; i++) { const s = sim.series[i]; disp.push(s.disp[S.step] || 0); const L = live.on && i === S.sel ? live.level : s.tarp[S.step]; lvl.push(L);
+    const f = sim.failures.find(f => f.i === i && f.t <= t); slide.push(f ? Math.min(1, (t - f.t) / .6) : 0); }
+  const tint = [[0, 0, 0], [.95, .75, .15], [.95, .45, .15], [.95, .25, .22]];
+  for (let k = 0; k < pos.count; k++) { const z = zoneOf[k]; if (z < 0) continue; const w = wInfl[k], dm = Math.min(3, disp[z] * .03) * w, sl = slide[z] * w;
+    pos.setY(k, posBase[k * 3 + 1] - dm * .6 - sl * 16); pos.setZ(k, posBase[k * 3 + 2] + dm + sl * 22);
+    const L = lvl[z], a = L ? (.18 + .12 * L) * w : 0, b = colBase.subarray(k * 3, k * 3 + 3), deb = sl * .5;
+    col.setXYZ(k, b[0] * (1 - a) + tint[L][0] * a + deb * .1, b[1] * (1 - a) + tint[L][1] * a - deb * .05, b[2] * (1 - a) + tint[L][2] * a - deb * .08); }
+  pos.needsUpdate = true; col.needsUpdate = true; terrain.geometry.computeVertexNormals();
+  sensorsG.children.forEach((g, i) => { g.userData.led.material.color.set(LCOL[lvl[i]]); const b = g.userData.base; g.position.set(b.x, b.y - slide[i] * 14 - Math.min(3, disp[i] * .03) * .5, b.z + slide[i] * 20 + Math.min(3, disp[i] * .03)); g.rotation.x = slide[i] * .9; });
+  const r = rainArr[Math.min(71, Math.floor(t))]; rain.visible = r > .2 && !reduce; rain.material.opacity = Math.min(.3, .06 + r / 80);
+  scene.background.setRGB(.055 - r * .0005, .1 - r * .001, .14 - r * .001); scene.fog.color.copy(scene.background);
+  const evacAll = sim.evacAt !== null && t >= sim.evacAt;
+  movers.forEach(m => { const u = m.userData; if (u.kind === "truck") m.visible = !evacAll; if (u.kind === "car") m.visible = !evacAll; });
+  updatePins();
+}
+const v3 = new THREE.Vector3();
+function updatePins() { if (!sensorsG) return; const w = host.clientWidth, h = host.clientHeight;
+  sensorsG.children.forEach((g, i) => { const p = pinEls[i]; if (!p) return; v3.copy(g.position).setY(g.position.y + 13).project(camera); const vis = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+    p.style.display = vis ? "" : "none"; if (!vis) return; p.style.transform = `translate(${(v3.x * .5 + .5) * w}px,${(-v3.y * .5 + .5) * h}px) translate(-50%,-100%)`;
+    const L = live.on && i === S.sel ? live.level : levelAt(i, S.step); p.className = "pin" + (L ? " l" + L : "") + (i === S.sel ? " sel" : ""); }); }
+function loop(now = 0) { requestAnimationFrame(loop); controls.update();
+  if (rain && rain.visible) { const a = rain.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 6) { a[i + 1] -= 3.2; a[i + 4] -= 3.2; if (a[i + 4] < -10) { a[i + 1] += 210; a[i + 4] += 210; } } rain.geometry.attributes.position.needsUpdate = true; }
+  movers.forEach(m => { const u = m.userData; if (u.kind === "truck") { const s = ((now / 1000 * 18 + u.off) % 420) - 210; m.position.set(s, profile("mine", s, u.d) + 2.5, -u.d); }
+    if (u.kind === "car") { const s = (((now / 1000 * (u.lane ? 26 : -22)) + u.off) % 440 + 440) % 440 - 220; m.position.set(s, 1.2, -(u.lane ? 58.5 : 64.5)); } });
+  sensorsG && sensorsG.children.forEach((g, i) => { const L = live.on && i === S.sel ? live.level : levelAt(i, S.step); const s = 1 + (L >= 2 ? .25 * Math.sin(now / 140) : 0); g.userData.led.scale.setScalar(i === S.sel ? s * 1.25 : s); });
+  updatePins(); renderer.render(scene, camera); }
+
+// ---------- live sensors (ECHO Node over Web Serial, or the phone's own tilt sensor)
+const live = { on: false, src: null, base: null, buf: [], level: 0, v: 0, port: null, reader: null };
+function liveSample(tiltDeg, extra = {}) {
+  const now = performance.now() / 1000; if (live.base === null) live.base = tiltDeg;
+  const disp = Math.abs(tiltDeg - live.base) * 6;                 // 1° of tilt over a 0.35 m tiltmeter ≈ 6 mm
+  live.buf.push({ t: now, disp, soil: extra.soil, ppv: extra.ppv, raw: tiltDeg }); while (live.buf.length && now - live.buf[0].t > 120) live.buf.shift();
+  const old = live.buf.find(p => now - p.t <= 5) || live.buf[0], dt = Math.max(.5, now - old.t);
+  live.v = Math.max(0, (disp - old.disp) / dt * 60);              // time compressed 60×: one real second = one site minute
+  const C = G.CASES[S.cs]; live.level = live.v >= C.thr[2] ? 3 : live.v >= C.thr[1] ? 2 : live.v >= C.thr[0] ? 1 : 0;
+  $("liveStat").textContent = `${live.src}\ntilt ${tiltDeg.toFixed(2)}° · movement ${disp.toFixed(1)} mm · rate ${live.v.toFixed(2)} mm/h\n${extra.soil !== undefined ? "soil moisture " + extra.soil + "% · " : ""}${LV[live.level]}`;
+  renderSensors(); drawLiveCharts(); setStepHudOnly();
+}
+function setStepHudOnly() { const C = G.CASES[S.cs]; let lv = live.level; $("tarp").className = "hud glass tarp l" + lv; $("tarpLvl").textContent = LV[lv]; $("tarpZone").textContent = `Live: ${C.zones[S.sel]}`; updateScene(); }
+function drawLiveCharts() { const b = live.buf; if (!b.length) return; const t0 = b[0].t, span = Math.max(10, b[b.length - 1].t - t0);
+  const [g, w, h] = cv("chDisp"), mx = Math.max(5, ...b.map(p => p.disp)); g.strokeStyle = "#4FB6EA"; g.lineWidth = 2; g.beginPath(); b.forEach((p, k) => { const x = (p.t - t0) / span * w, y = (h - 12) - p.disp / mx * (h - 16); k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  $("cDisp").textContent = `LIVE ${b[b.length - 1].disp.toFixed(1)} mm · ${live.v.toFixed(2)} mm/h`; $("cIV").textContent = "live"; $("cPz").textContent = b[b.length - 1].soil !== undefined ? `soil ${b[b.length - 1].soil}%` : "–"; }
+function startLive(src) { live.on = true; live.src = src; live.base = null; live.buf = []; $("liveBox").classList.add("on"); $("liveStop").hidden = false; pause(); }
+function stopLive() { live.on = false; $("liveBox").classList.remove("on"); $("liveStop").hidden = true; $("liveStat").textContent = ""; window.removeEventListener("deviceorientation", onOri);
+  try { live.reader && live.reader.cancel(); live.port && live.port.close(); } catch (e) {} setStep(S.step); }
+$("liveStop").addEventListener("click", stopLive);
+function onOri(e) { if (e.beta === null) return; liveSample(Math.hypot(e.beta || 0, e.gamma || 0)); }
+$("phoneBtn").addEventListener("click", async () => {
+  try { if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") { const p = await DeviceOrientationEvent.requestPermission(); if (p !== "granted") throw new Error("Permission denied"); }
+    if (!("DeviceOrientationEvent" in window)) throw new Error("This device has no tilt sensor"); startLive("Phone tilt sensor"); window.addEventListener("deviceorientation", onOri);
+    $("liveStat").textContent = "Phone tilt sensor\nHold the phone flat, then tilt it slowly. If nothing changes, open this page on a phone."; } catch (e) { $("liveStat").textContent = "Could not start: " + e.message; } });
+$("serialBtn").addEventListener("click", async () => {
+  if (!("serial" in navigator)) { $("liveStat").textContent = "USB serial needs Chrome or Edge on a computer."; return; }
+  try { const port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 }); live.port = port; startLive("ECHO Node over USB");
+    const dec = new TextDecoderStream(); port.readable.pipeTo(dec.writable); const reader = dec.readable.getReader(); live.reader = reader; let buf = "";
+    while (live.on) { const { value, done } = await reader.read(); if (done) break; buf += value; let k; while ((k = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
+      try { const j = JSON.parse(line); liveSample(Math.hypot(j.tilt_x || 0, j.tilt_y || 0), { soil: j.soil, ppv: j.ppv }); } catch (e) {} } }
+  } catch (e) { $("liveStat").textContent = "Serial: " + e.message; } });
+
+// ---------- agents
+const AG = { Reader: "#9C8CFF", Strategist: "#4FB6EA", Simulator: "#5ED0E0", Scorer: "#35C27E", Critic: "#F07A2A", Recommender: "#F5A524" };
+function log(a, html, kind) { const li = document.createElement("li"); if (kind) li.className = kind; li.innerHTML = `<div class="who"><span class="dot" style="background:${AG[a] || "#888"}"></span><b>${a}</b><em>${/Critic|Recommender/.test(a) && ECHOAI.has() ? "Claude + rules" : a === "Simulator" ? "engine" : "rules"}</em></div><p>${html}</p>`; $("log").appendChild(li); }
+function step(n, st) { document.querySelectorAll("#steps li").forEach(li => { const k = +li.dataset.s; li.classList.toggle("done", k < n || (k === n && st === "done")); li.classList.toggle("on", k === n && st !== "done"); }); }
+function tab(t) { document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t)); document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "p-" + t)); }
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) tab(b.dataset.t); });
+let plans = [], res = {}, recId = null, running = false;
+function clearAgents() { plans = []; res = {}; recId = null; step(0); }
+ECHOAI.mount($("aiBtn"));
+const rank = ids => ids.slice().sort((a, b) => (res[b].safe - res[a].safe) || (res[b].green - res[a].green) || (res[a].expCost - res[b].expCost));
+function actText(a) { const C = G.CASES[S.cs], o = [];
+  if (C.blast) o.push(a.blastStop ? "stop blasting" : "keep blasting"); if (a.dewaterAt !== null && a.dewaterAt !== undefined) o.push("drain now"); if (a.unloadAt !== null && a.unloadAt !== undefined) o.push(S.cs === "tailings" ? "buttress the toe" : "unload the crest");
+  o.push({ visual: "clear people when inspectors see cracks", now: "clear everyone now", L1: "clear at level 1", L2: "clear at level 2", L3: "clear at level 3" }[a.evac] + (a.targeted ? ", only zones at risk" : ""));
+  return o.join(" · "); }
+function planCard(p) { const r = res[p.id], c = r.central, rec = p.id === recId, C = G.CASES[S.cs];
+  const badge = rec ? `<span class="badge best">Recommended</span>` : r.safe < 9 ? `<span class="badge no">People at risk</span>` : `<span class="badge meh">Safe, costlier</span>`;
+  return `<div class="plan ${rec ? "rec" : ""}" data-id="${p.id}" tabindex="0" role="button"><span class="k">${p.id}</span><div><strong>${esc(p.name)}</strong><small>${esc(actText(p.act))}</small></div>${badge}
+  <div class="stats"><div class="futs" title="Rain ×0.7, ×1, ×1.4 × rock strength −2°, as tested, +2°">${r.futures.map(f => `<i class="${f.status}${f.central ? " c" : ""}"></i>`).join("")}</div>
+  <div class="st ${r.maxExposed ? "bad" : "good"}"><b>${fmt(r.maxExposed)}</b><span>${C.unit} caught (worst)</span></div>
+  <div class="st"><b>${c.closureH.toFixed(0)} h</b><span>stopped</span></div><div class="st"><b>${inr(r.expCost)}</b><span>expected cost</span></div></div></div>`; }
+function renderPlans(b) { const r = recId && res[recId];
+  $("p-plans").innerHTML = (b && r ? `<div class="decision"><small>Decision · ${esc(G.CASES[S.cs].name)}</small><h3>${esc(b.headline)}</h3><p>${esc(b.sub)}</p>
+    <div class="kpis"><div><b>${r.safe}/9</b><span>futures with no one caught</span></div><div><b>${r.central.closureH.toFixed(0)} h</b><span>stopped (forecast)</span></div><div><b>${inr(Math.max(0, res.B.expCost - r.expCost))}</b><span>saved vs full shutdown</span></div></div></div>` : "") +
+    plans.map(planCard).join("") + `<p class="note">Squares: nine futures, from 30% less to 40% more rain, with the rock 2° weaker, as tested, or 2° stronger. Red: people caught by a failure. Amber: a failure with no one caught. Green: no failure.</p>`;
+  $("p-plans").querySelectorAll(".plan").forEach(el => el.addEventListener("click", () => { const p = plans.find(x => x.id === el.dataset.id); setActUI(p.act); resim(); })); }
+async function run() {
+  if (running) return; running = true; $("run").disabled = true; $("log").innerHTML = ""; tab("log"); pause();
+  const C = G.CASES[S.cs]; const tot = rainArr.reduce((a, b) => a + b, 0);
+  try {
+    step(1); const minFs = sim.series.map(s => s.fs[0]); const wk = [...minFs.keys()].sort((a, b) => minFs[a] - minFs[b]).slice(0, 2);
+    log("Reader", `${esc(C.name)}, ${esc(C.place)}. ${C.zones.length} sensor nodes report normal movement now. Rain expected: <b>${fmt(tot)} mm</b> in 72 h (${S.rain === "live" && S.liveRain ? "live forecast" : S.rain + " scenario"}). Weakest now: ${wk.map(i => C.zones[i] + " (FS " + minFs[i].toFixed(2) + ")").join(", ")}.`); await sleep(350);
+    step(2); plans = [
+      { id: "A", name: "Keep working, inspect twice a day", act: { blastStop: false, dewaterAt: null, unloadAt: null, evac: "visual", targeted: false } },
+      { id: "B", name: "Shut the site now for 72 hours", act: { blastStop: true, dewaterAt: null, unloadAt: null, evac: "now", targeted: false } },
+      { id: "C", name: "Drain the slope and clear the site at level 2", act: { blastStop: true, dewaterAt: 0, unloadAt: null, evac: "L2", targeted: false } }];
+    for (const p of plans) { log("Strategist", `<b>Plan ${p.id}: ${esc(p.name)}.</b> ${esc(actText(p.act))}.`); await sleep(200); }
+    step(3); const t0 = performance.now(); plans.forEach(p => res[p.id] = G.assess(S.cs, rainArr, p.act));
+    log("Simulator", `${plans.length} plans × 9 futures × ${C.zones.length} zones, every 10 minutes for 72 hours: ${fmt(plans.length * 9 * C.zones.length * 433)} slope-state updates in ${((performance.now() - t0) / 1000).toFixed(2)} s.`); await sleep(250);
+    step(4); for (const p of plans) { const r = res[p.id]; log(r.maxExposed ? "Scorer" : "Scorer", `<b>${p.id}</b>: ${r.maxExposed ? `<span style="color:#FF9C94">up to ${r.maxExposed} ${C.unit} caught</span> (${9 - r.safe} of 9 futures)` : "no one caught in any future"}; ${r.central.failures.length} failure${r.central.failures.length === 1 ? "" : "s"} in the forecast future; ${r.central.closureH.toFixed(0)} h stopped; expected cost ${inr(r.expCost)}.`); await sleep(160); }
+    recId = rank(plans.map(p => p.id))[0]; renderPlans(); tab("plans");
+    step(5); const finds = critic(); for (const f of finds) { log("Critic", `<b>${esc(f.h)}</b> ${esc(f.p)}`, f.t === "issue" ? "flag" : ""); await sleep(200); }
+    recId = rank(plans.map(p => p.id))[0];
+    if (ECHOAI.has()) { try { const t = await ECHOAI.ask("You are the Critic agent in ECHO Ground, a slope early-warning system for mines, hill roads and tailings dams. Think like a senior geotechnical engineer and a mine safety officer. Use only the numbers given.", `Site: ${JSON.stringify({ name: C.name, place: C.place, height_m: C.height, angle_deg: C.beta, rain_72h_mm: Math.round(tot) })}\nPlans: ${JSON.stringify(plans.map(p => ({ id: p.id, name: p.name, actions: actText(p.act), futures_no_one_caught: res[p.id].safe, futures_no_failure: res[p.id].green, worst_people_caught: res[p.id].maxExposed, hours_stopped: Math.round(res[p.id].central.closureH), expected_cost_inr: Math.round(res[p.id].expCost) })))}\nRule findings: ${JSON.stringify(finds.map(f => f.h + ": " + f.p))}\nAdd up to 3 findings the rules missed. Reply only JSON: {"findings":[{"headline":"","detail":""}]}`);
+      ECHOAI.json(t).findings.slice(0, 3).forEach(f => { finds.push({ t: "test", h: f.headline, p: f.detail }); log("Critic", `<b>${esc(f.headline)}</b> ${esc(f.detail)}`); }); } catch (e) { log("Critic", `Claude unavailable (${esc(e.message)}); rule findings stand.`, "flag"); } }
+    $("p-critic").innerHTML = finds.map(f => `<div class="find"><span class="tag ${f.t}">${f.t === "issue" ? "Issue" : f.t === "test" ? "Tested" : "Holds"}</span><b>${esc(f.h)}</b><p>${esc(f.p)}</p></div>`).join("");
+    step(6); const b = decide(); renderPlans(b); renderTarp(b); renderAlerts(b); setActUI(plans.find(p => p.id === recId).act); resim(); step(6, "done"); tab("plans");
+    log("Recommender", `<b>${esc(b.headline)}</b> Decide by ${esc(b.decideBy)}.`);
+    if (!reduce) { setStep(0); setTimeout(play, 400); }
+  } catch (e) { console.error(e); log("Reader", "Run stopped: " + esc(e.message), "flag"); }
+  running = false; $("run").disabled = false;
+}
+$("run").addEventListener("click", run);
+function critic() {
+  const C = G.CASES[S.cs], out = [], A = res.A, Bq = res.B, Cc = res.C;
+  if (A.maxExposed) { const f = A.futures.filter(x => x.exposed); out.push({ t: "issue", h: `Inspections alone miss the failure in ${f.length} of 9 futures`, p: `Up to ${A.maxExposed} ${C.unit} are in the zone when it goes. Cracks open between inspection rounds; the sensors see the acceleration hours earlier.` }); }
+  const c = Cc.central; const l2 = c.firstLevel[2], f1 = c.failures[0];
+  if (l2 !== null && f1) out.push({ t: "keep", h: `Sensors give ${(f1.t - l2).toFixed(1)} hours of warning`, p: `Level 2 is reached at T+${l2.toFixed(1)} h; the first failure (${C.zones[f1.i]}) comes at T+${f1.t.toFixed(1)} h. The inverse-velocity forecast converges on it in the last hours.` });
+  if (C.blast) { const lv1 = res.A.central.firstLevel[1]; if (lv1 !== null && Math.abs((lv1 % 24) - 13.5) < .3) out.push({ t: "issue", h: "Daily level-1 alerts at 13:30 are blasting, not the slope", p: "Filter alerts against the blast log, or stop blasting while the wall is wet; otherwise crews learn to ignore alerts." }); }
+  out.push({ t: "test", h: `A full shutdown buys safety at ${inr(Bq.expCost)}`, p: `Plan B is safe but stops everything for 72 h. Plan C is just as safe at ${inr(Cc.expCost)}.` });
+  // the critic tests a zone-targeted response with unloading
+  const D = { id: "D", name: "Drain, " + (S.cs === "tailings" ? "buttress" : "unload") + ", and clear only the zones at risk", act: { blastStop: true, dewaterAt: 0, unloadAt: 0, evac: "L2", targeted: true } };
+  res.D = G.assess(S.cs, rainArr, D.act); const lead = rank(plans.map(p => p.id))[0];
+  if (res.D.safe >= res[lead].safe && res.D.expCost < res[lead].expCost) { plans.push(D); out.push({ t: "test", h: res.D.central.closureH < .5 ? `Draining and ${S.cs === "tailings" ? "buttressing" : "unloading"} early means nothing has to stop` : `Clearing only zones at risk keeps most of the site working`, p: `With ${S.cs === "tailings" ? "a toe buttress" : "crest unloading"} and drains, plan D is safe in ${res.D.safe}/9 futures, has no failure in ${res.D.green}/9, and stops ${res.D.central.closureH.toFixed(0)} h against ${Cc.central.closureH.toFixed(0)} h. Expected cost ${inr(res.D.expCost)}.` }); }
+  else delete res.D;
+  const fs = res.A.central.series.map((s, i) => { const f = res.A.central.failures.find(x => x.i === i); const n = f ? Math.floor(f.t / DT) : s.fs.length; return [i, Math.min(...s.fs.slice(0, Math.max(1, n)))]; }).sort((a, b) => a[1] - b[1]).slice(0, 2);
+  out.push({ t: "keep", h: `Watch ${C.zones[fs[0][0]]} and ${C.zones[fs[1][0]]}`, p: `They lose strength fastest when wet (factor of safety falls to ${fs[0][1].toFixed(2)} and ${fs[1][1].toFixed(2)} without action). Add a second sensor or a survey prism there.` });
+  return out;
+}
+function decide() {
+  const C = G.CASES[S.cs], p = plans.find(x => x.id === recId), r = res[recId], A = res.A;
+  const l2A = A.central.firstLevel[2], drainBy = l2A !== null ? Math.max(0, l2A - 6) : 6;
+  const now = new Date(); const clockAt = h => { const d = new Date(now); d.setMinutes(0, 0, 0); d.setTime(d.getTime() + h * 3600e3); return d.toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" }); };
+  const headline = `${p.name}`, sub = `${actText(p.act)}. Safe in ${r.safe} of 9 futures; ${r.central.closureH.toFixed(0)} h stopped in the forecast future.`;
+  const T = C.thr;
+  const tarp = [[0, `Movement under ${T[0]} mm/h at every node`, "Normal operations. Sensors report every 10 minutes.", "Shift supervisor"],
+    [1, `${T[0]}–${T[1]} mm/h at any node, or an accelerating inverse-velocity trend`, "Geotechnical engineer inspects within 2 h; reporting every 2 minutes; no new work below the zone.", "Geotechnical engineer"],
+    [2, `${T[1]}–${T[2]} mm/h, or forecast failure within 48 h`, `${p.act.targeted ? "Clear the zone and both neighbours" : "Clear the area below the slope"}; ${C.blast ? "no blasting; " : ""}barricade access; brief the ${C.who.toLowerCase()}.`, C.who],
+    [3, `Over ${T[2]} mm/h, or forecast failure within 12 h`, `Evacuate everyone from the runout zone; close access${S.cs === "road" ? " to traffic both ways" : ""}; inform district authorities${S.cs === "tailings" ? " and sound the downstream sirens" : ""}.`, C.who]];
+  const acts = [["Now", C.who, `Adopt plan ${recId}; brief all shifts on the TARP below.`], ...(p.act.blastStop && C.blast ? [["Now", "Blasting in-charge", "Suspend blasting for 72 h."]] : []),
+    ...(p.act.dewaterAt !== null && p.act.dewaterAt !== undefined ? [[`By ${clockAt(drainBy)}`, "Geotechnical engineer", S.cs === "tailings" ? "Start pumps to lower the pond and open relief wells." : "Drill horizontal drains / start pumps on the weakest zones."]] : []),
+    ...(p.act.unloadAt !== null && p.act.unloadAt !== undefined ? [["Next 12 h", "Site engineer", S.cs === "tailings" ? "Place a rockfill berm at the toe of the weakest sections." : "Cut back the crest above the weakest zones; move stockpiles away from the edge."]] : []),
+    ["Every 10 min", "ECHO", "Stream sensor data; agents re-run the forecast every hour and on every level change."]];
+  return { headline, sub, tarp, acts, decideBy: clockAt(drainBy), drainBy };
+}
+function renderTarp(b) { const C = G.CASES[S.cs];
+  $("p-tarpdoc").innerHTML = `<div class="doc"><div class="dh"><div><small>Trigger Action Response Plan</small><b>${esc(C.name)} · ${esc(C.place)}</b><small>Issued ${new Date().toLocaleString("en-IN")} · valid 72 h · ${C.zones.length} sensor nodes</small></div><span class="lvl g">Plan ${recId}</span></div>
+    <h4 style="font-size:15px;margin-top:0">${esc(b.headline)}</h4><p style="margin:0">${esc(b.sub)} Decide by ${esc(b.decideBy)} so the drains work before the water peaks.</p>
+    <h4>Levels</h4><table class="tarpTable">${b.tarp.map(([l, trig, act, who]) => `<tr><td><span class="lvl ${["g", "y", "o", "r"][l]}">Level ${l}</span></td><td><b>${esc(trig)}</b><br>${esc(act)}<br><span style="color:#5A6A76">${esc(who)}</span></td></tr>`).join("")}</table>
+    <h4>Immediate actions</h4><table>${b.acts.map(a => `<tr><td>${esc(a[0])}</td><td>${esc(a[1])}</td><td>${esc(a[2])}</td></tr>`).join("")}</table>
+    <h4>Method</h4><p style="margin:0">Infinite-slope factor of safety with a rain-driven water table at each node; creep rate rising as the factor of safety falls, with tertiary acceleration; time of failure from the inverse-velocity method (Fukuzono, 1985). Thresholds are starting values: calibrate them on the site's own movement history.</p></div>
+    <div class="exports"><button class="btn2" id="xPrint">Print or save PDF</button><button class="btn2" id="xCap">Download CAP alert (.xml)</button><button class="btn2" id="xRec">Download decision record (.json)</button></div>`;
+  $("xPrint").onclick = () => { tab("tarpdoc"); print(); };
+  $("xCap").onclick = () => save("echo-ground-cap.xml", cap(b), "application/xml");
+  $("xRec").onclick = async () => { const rec = { schema: "echo.ground.decision/1", created: new Date().toISOString(), site: C.name, place: C.place, rain_72h_mm: Math.round(rainArr.reduce((a, v) => a + v, 0)), plans: plans.map(p => ({ id: p.id, name: p.name, actions: actText(p.act), safe_futures: res[p.id].safe, no_failure_futures: res[p.id].green, worst_caught: res[p.id].maxExposed, expected_cost_inr: Math.round(res[p.id].expCost) })), recommendation: recId, tarp: b.tarp };
+    rec.sha256 = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(rec))).then(x => [...new Uint8Array(x)].map(v => v.toString(16).padStart(2, "0")).join("")).catch(() => null); save("echo-ground-decision.json", JSON.stringify(rec, null, 2), "application/json"); };
+}
+function cap(b) { const C = G.CASES[S.cs], X = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"), now = new Date().toISOString().replace(/\.\d+Z$/, "+00:00");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>ECHO-GROUND-${Date.now()}</identifier>
+  <sender>ops@echo.example</sender>
+  <sent>${now}</sent>
+  <status>Exercise</status>
+  <msgType>Alert</msgType>
+  <scope>Restricted</scope>
+  <restriction>Site staff and authorities</restriction>
+  <info>
+    <language>en-IN</language>
+    <category>Geo</category>
+    <event>${S.cs === "tailings" ? "Embankment instability" : "Landslide / slope failure"}</event>
+    <responseType>${recId === "B" ? "Evacuate" : "Prepare"}</responseType>
+    <urgency>Expected</urgency>
+    <severity>Severe</severity>
+    <certainty>Possible</certainty>
+    <senderName>ECHO Ground</senderName>
+    <headline>${X(b.headline)}</headline>
+    <instruction>${X(b.sub)}</instruction>
+    <area><areaDesc>${X(C.place)}</areaDesc><circle>${C.lat},${C.lon} 1.5</circle></area>
+  </info>
+</alert>`; }
+function renderAlerts(b) { const C = G.CASES[S.cs], fz = res.A.central.failures[0], z = fz ? C.zones[fz.i] : C.zones[weakest()];
+  const msgs = S.cs === "road" ? [["Variable message signs", `LANDSLIDE RISK ${z.toUpperCase()}. EXPECT CLOSURE AT SHORT NOTICE. DO NOT STOP BELOW CUT.`], ["Highway patrol", `ECHO: ${z} at risk next 72 h. Close both ways at TARP level 2. Detour via alternate route.`], ["District control room", `ECHO Ground: NH slope ${z}, ${C.place}. Plan ${recId}. Level 3 = full closure.`]]
+    : S.cs === "tailings" ? [["Downstream villages (SMS)", `TSF ALERT (exercise): heavy rain. Know your evacuation route to high ground. Sirens = leave immediately.`], ["Plant control room", `ECHO: TSF ${z} wettest. Lower pond, open relief wells. Level 2 = stop deposition.`], ["District authority", `ECHO Ground: TSF ${C.place}. Plan ${recId}. ${C.people.reduce((a, v) => a + v, 0)} people downstream.`]]
+    : [["Shift in-charge", `ECHO: ${z} at risk next 72 h. ${b.headline}. Level 2 = clear the bench and both neighbours.`], ["Blasting in-charge", `ECHO: blasting suspended 72 h, highwall wet. Do not load holes near ${z}.`], ["Mine manager", `ECHO Ground plan ${recId}: decide by ${b.decideBy}. TARP issued.`]];
+  $("p-alerts").innerHTML = msgs.map(([to, t]) => `<div class="sms"><small><span>${esc(to)}</span><span>${t.length} chars</span></small><p>${esc(t)}</p></div>`).join("") + `<p class="h">CAP 1.2 alert (status: Exercise)</p><div class="code">${esc(cap(b))}</div>`; }
+function save(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+
+// ---------- start
+caseUI(); resim(true);
+try { initThree(); buildScene(); setStep(0); } catch (e) { $("loading").textContent = "3D view unavailable in this browser. Charts and agents still work."; console.error(e); }
+addEventListener("resize", () => drawCharts());
+
+</script>
+<script src="assets/ui.js"></script>
+</body>
+</html>

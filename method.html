@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO · Method</title>
+<meta name="description" content="How ECHO decides, and where it can be wrong: forecaster, noisy-data filter, last safe moment, levels, backtest and sources.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ui.css">
+<style>
+.hero{padding-top:150px}
+.steps{display:grid;gap:16px;margin-top:56px}
+.step{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 20px;padding:30px}
+.step .n{font-size:15px;font-weight:700;color:var(--t3);padding-top:4px}
+.step p{grid-column:2}
+.eq{grid-column:2;margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--stroke);font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#D1D1D6;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:18px}
+th{text-align:left;font-weight:600;color:var(--t3);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;padding:0 12px 10px 0}
+td{padding:13px 12px 13px 0;border-top:1px solid var(--stroke);color:var(--t2);vertical-align:top}
+td b{color:var(--t1);font-weight:650}
+td.n{font-variant-numeric:tabular-nums;color:var(--t1);font-weight:650;white-space:nowrap}
+.wrapt{overflow-x:auto}
+.src{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px;color:var(--t2);font-size:14.5px;line-height:1.5}
+.src a{color:var(--t1)}
+@media (max-width:700px){.step{grid-template-columns:minmax(0,1fr)}.step p,.eq{grid-column:1}}
+</style>
+</head>
+<body>
+<nav class="u-nav" aria-label="Main">
+  <a class="u-logo" href="index.html"><svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#FF9F0A"/><stop offset=".5" stop-color="#FF375F"/><stop offset="1" stop-color="#BF5AF2"/></linearGradient></defs><circle cx="15" cy="15" r="3.4" fill="#F5F5F7"/><path d="M15 6.5a8.5 8.5 0 0 1 8.5 8.5" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round"/><path d="M15 2a13 13 0 0 1 13 13" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round" opacity=".5"/><path d="M15 23.5A8.5 8.5 0 0 1 6.5 15" fill="none" stroke="#F5F5F7" stroke-width="2.6" stroke-linecap="round"/></svg>ECHO</a>
+  <div class="u-links"><a href="slope.html">Decide</a><a href="ground.html">3D</a><a href="hardware.html">Sensor</a><a href="method.html" aria-current="page">Method</a></div>
+  <a class="btn pri sm" href="slope.html">Open ECHO</a>
+  <button class="u-menu" type="button" aria-expanded="false">Menu</button>
+</nav>
+
+<header class="hero u-wrap">
+  <span class="eyebrow" data-rv><i></i>Method</span>
+  <h1 class="d1" data-words>How ECHO <span class="grad">decides.</span></h1>
+  <p class="lead" data-rv style="--d:.3s">It reads how a slope moves, estimates when it could fail, allows for being wrong, and finds the last moment everyone can still be out.</p>
+</header>
+
+<section class="u-wrap steps" aria-label="Method">
+  <div class="card step" data-rv><span class="n">01</span><h2 class="d3">Forecast</h2>
+    <p>Twelve inverse-velocity fits (Fukuzono's method) estimate when the slope could fail. A forecast counts only if at least half of them agree.</p>
+    <div class="eq">1/v(t) ≈ a + b·t &nbsp;→&nbsp; failure at t<sub>f</sub> = −a/b</div></div>
+  <div class="card step" data-rv><span class="n">02</span><h2 class="d3">Noisy data</h2>
+    <p>When readings scatter as much as the slope moves, ECHO fits the whole displacement curve instead. It can say the slope is accelerating, but sets no deadline: noisy data alone never orders a clearance.</p>
+    <div class="eq">d(t) = c − k·ln(t<sub>f</sub> − t) &nbsp;·&nbsp; must hold with any one reading removed</div></div>
+  <div class="card step" data-rv><span class="n">03</span><h2 class="d3">Last safe moment</h2>
+    <p>Every forecast is replayed at 0.5× to 1.5× its time, because the method runs late on some slopes and early on others.</p>
+    <div class="eq">act-by = now + shortest forecast − time to clear − safety margin</div></div>
+  <div class="card step" data-rv><span class="n">04</span><h2 class="d3">Decide</h2>
+    <p><b style="color:var(--t1)">Watch</b> when movement speeds up. <b style="color:var(--t1)">Prepare</b> when most fits agree. <b style="color:var(--t1)">Clear now</b> when the act-by time arrives. Within each level, ECHO picks the cheapest plan that is safe in every future.</p></div>
+</section>
+
+<section class="u-sec u-wrap" aria-label="Backtest">
+  <h2 class="d2" data-words>Backtest.</h2>
+  <p class="lead" data-rv>Each published series is fed in one reading at a time. The real failure time is used only for scoring.</p>
+  <div class="card wrapt" data-rv style="margin-top:28px">
+    <table><thead><tr><th>Case</th><th>First Watch</th><th>First Prepare</th><th>Deadlines before failure</th></tr></thead><tbody id="bt"></tbody></table>
+  </div>
+  <p class="muted" data-rv style="font-size:14px;margin-top:14px">Two cases cannot prove accuracy, and the noisy-data filter was tuned on Achoma. Rerun with <code>node tools/backtest.js</code>.</p>
+</section>
+
+<section class="u-sec u-wrap" aria-label="Status">
+  <h2 class="d2" data-words>Status.</h2>
+  <div class="card wrapt" data-rv style="margin-top:28px">
+    <table><tbody>
+      <tr><td><b>Forecaster, levels, deadline, plans</b></td><td><span class="tag real">Working</span></td></tr>
+      <tr><td><b>Replay of real failures</b></td><td><span class="tag real">2 published cases</span></td></tr>
+      <tr><td><b>Noisy-data filter</b></td><td><span class="tag proto">Prototype</span></td></tr>
+      <tr><td><b>CSV upload</b></td><td><span class="tag real">Working</span></td></tr>
+      <tr><td><b>3D rehearsal and training case</b></td><td><span class="tag sim">Simulated</span></td></tr>
+      <tr><td><b>ECHO Node firmware</b></td><td><span class="tag proto">Compiles, not yet on a board</span></td></tr>
+      <tr><td><b>Phone tilt and USB live input</b></td><td><span class="tag proto">Prototype</span></td></tr>
+    </tbody></table>
+  </div>
+  <p class="muted" data-rv style="font-size:14px;margin-top:14px">Thresholds must be set by a qualified geotechnical engineer. ECHO supports decisions; a person confirms every order.</p>
+</section>
+
+<section class="u-sec u-wrap" id="sources" aria-label="Sources">
+  <h2 class="d2" data-words>Sources.</h2>
+  <ul class="src" data-rv>
+    <li>Desrues, Lacroix &amp; Brenguier (2019), <i>Geosciences</i> 9(7):313. Chambon. <a href="https://www.mdpi.com/2076-3263/9/7/313" rel="noopener">mdpi.com</a></li>
+    <li>Lacroix, Huanca, Angel &amp; Taipe (2023), <i>GRL</i> 50(19). Achoma. Data: <a href="https://zenodo.org/records/7866962" rel="noopener">Zenodo 7866962</a></li>
+    <li>Univ. Grenoble Alpes TelRiskNat practical (Lacroix &amp; Cusicanqui), CC BY-NC-SA 4.0. Replay series.</li>
+    <li>Cerema (2016), JNGG conference paper. Chambon movements, 4–6 July 2015.</li>
+    <li>Fukuzono (1985), inverse velocity. Carlà et al. (2017), <i>Landslides</i>. Dick et al. (2015), <i>Canadian Geotechnical Journal</i>.</li>
+    <li>DGMS (Tech) Circular 02 of 2020: real-time slope monitoring in mines. NDMA SACHET: India's CAP alert system.</li>
+  </ul>
+</section>
+
+<footer class="u-foot"><div class="u-wrap"><span>ECHO · Built at Woxsen University for AGENTIC X 2.0</span><a href="slope.html">Decide</a><a href="hardware.html">Sensor</a></div></footer>
+
+<script src="assets/cases.js"></script>
+<script src="assets/forecast.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => { const FC = window.ECHO_FC, dur = d => d === null ? "never" : d >= 2 ? `${d.toFixed(0)} days before` : `${(d * 24).toFixed(0)} h before`;
+  document.getElementById("bt").innerHTML = window.ECHO_CASES.map(cs => { const sc = FC.score(FC.replay(cs));
+    return `<tr><td><b>${cs.name}</b> · ${cs.year}</td><td class="n">${dur(sc.firstWatch)}</td><td class="n">${dur(sc.firstPrepare)}</td><td class="n">${sc.actSteps ? sc.actOk + " of " + sc.actSteps : "none set (noisy data)"}</td></tr>`; }).join(""); })();
+</script>
+</body>
+</html>
