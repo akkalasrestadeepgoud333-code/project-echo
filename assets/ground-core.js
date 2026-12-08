@@ -14,11 +14,6 @@ const ECHO_GROUND = (() => {
       weak: [1.05, 1, .96, .88, .84, .95, 1.02, 1.04], wet: [.9, 1, 1.1, 1.25, 1.4, 1.1, .95, .9],
       people: [18, 18, 18, 18, 18, 18, 18, 18], unit: "road users", lossPerHour: 150000, lossLabel: "detour and delay cost", blast: false,
       thr: [.35, 1.2, 3.5], who: "Executive Engineer (NH division)", unitName: "chainage" },
-    tailings: { name: "Tailings dam embankment", place: "Tailings storage facility, Jharkhand", lat: 22.8, lon: 86.2, beta: 24, z: 7, c: 7, phi: 31, gamma: 19, m0: .45, kin: .034, kout: .022,
-      height: 28, zones: ["Chainage 0+100", "0+200", "0+300", "0+400", "0+500", "0+600", "0+700", "0+800"],
-      weak: [1.04, 1, .97, .9, .86, .94, 1, 1.03], wet: [.95, 1, 1.05, 1.2, 1.35, 1.15, 1, .95],
-      people: [40, 60, 90, 140, 160, 110, 70, 40], unit: "people downstream", lossPerHour: 250000, lossLabel: "plant stoppage", blast: false,
-      thr: [.1, .4, 1.5], who: "Dam safety officer", unitName: "section" },
   };
   // rainfall scenarios over 72 h (mm per hour)
   function rainScenario(kind, live) {
@@ -72,8 +67,8 @@ const ECHO_GROUND = (() => {
     if (act.targeted) closureH = zoneEvac.reduce((s, a) => s + (a === null ? 0 : (72 - a) / n), 0);
     else closureH = evacAt === null ? 0 : 72 - evacAt;
     if (!act.targeted && evacAt === null && failures.length) closureH += 24;            // unplanned stoppage after a failure
-    const actionCost = (act.dewaterAt !== null && act.dewaterAt !== undefined ? (cs === "tailings" ? 900000 : 650000) : 0) + (act.unloadAt !== null && act.unloadAt !== undefined ? 400000 : 0) + (act.blastStop && C.blast ? 72 / 24 * 150000 : 0);
-    const lossCost = closureH * C.lossPerHour + actionCost + failures.length * (cs === "tailings" ? 25000000 : cs === "road" ? 3000000 : 8000000);
+    const actionCost = (act.dewaterAt !== null && act.dewaterAt !== undefined ? 650000 : 0) + (act.unloadAt !== null && act.unloadAt !== undefined ? 400000 : 0) + (act.blastStop && C.blast ? 72 / 24 * 150000 : 0);
+    const lossCost = closureH * C.lossPerHour + actionCost + failures.length * (cs === "road" ? 3000000 : 8000000);
     return { series, rain: rainS, ppv, failures, firstLevel, exposed, closureH, cost: lossCost, actionCost, evacAt, zoneEvac, steps };
   }
   // inverse-velocity forecast on one zone up to step s

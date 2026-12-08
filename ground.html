@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ECHO · 3D rehearsal</title>
-<meta name="description" content="Sensor-driven early warning for mine walls, hill-road cuts and tailings dams: live sensors, inverse-velocity failure forecasts, TARP levels, and AI agents that choose the response.">
+<meta name="description" content="Sensor-driven early warning for mine walls and hill-road cuts: live sensors, inverse-velocity failure forecasts, TARP levels, and AI agents that choose the response.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -66,7 +66,7 @@
   <div class="work">
     <aside class="col left" aria-label="Site and sensors">
       <p class="h">Site</p>
-      <div class="seg" id="cases" role="group" aria-label="Site type"><button type="button" data-case="mine" aria-pressed="true">Mine wall</button><button type="button" data-case="tailings" aria-pressed="false">Tailings dam</button><button type="button" data-case="road" aria-pressed="false">Hill road</button><a class="seglink" href="campus/index.html" title="Woxsen University campus: when to use solar, batteries or mains">Woxsen campus ↗</a></div>
+      <div class="seg" id="cases" role="group" aria-label="Site type"><button type="button" data-case="mine" aria-pressed="true">Mine wall</button><button type="button" data-case="road" aria-pressed="false">Hill road</button><a class="seglink" href="campus/index.html" title="Woxsen University campus: when to use solar, batteries or mains">Woxsen campus ↗</a></div>
       <p class="note" id="place"></p>
       <p class="h">Rain over the next 72 hours <span class="src" id="rainSrc"><i></i>scenario</span></p>
       <div class="chipset" id="rains"><button type="button" data-r="monsoon" aria-pressed="true">Monsoon burst</button><button type="button" data-r="cloudburst" aria-pressed="false">Cloudburst</button><button type="button" data-r="steady" aria-pressed="false">Steady rain</button><button type="button" data-r="dry" aria-pressed="false">Dry</button><button type="button" data-r="live" aria-pressed="false">Live forecast</button></div>
@@ -279,9 +279,8 @@ function buildScene() {
   const mk = (w, h, d, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: .6 })); m.castShadow = true; return m; };
   if (cs === "mine") for (let i = 0; i < 6; i++) { const t = mk(9, 5, 5, 0xf2b43a); t.userData = { kind: "truck", off: i * 70, d: 30 + (i % 2) * 18 }; scene.add(t); movers.push(t); }
   if (cs === "road") for (let i = 0; i < 9; i++) { const t = mk(i % 3 ? 4.5 : 9, i % 3 ? 2 : 3.4, 2.2, [0xd9483b, 0xe8edf0, 0x3f7fbf, 0xf2b43a][i % 4]); t.userData = { kind: "car", off: i * 48, lane: i % 2 }; scene.add(t); movers.push(t); }
-  if (cs === "tailings") for (let i = 0; i < 26; i++) { const hgt = 4 + (i % 3) * 2, b = mk(8, hgt, 8, [0xc9b79c, 0xa89f94, 0xb36b4a][i % 3]); b.position.set(-160 + (i % 13) * 26 + (i > 12 ? 10 : 0), hgt / 2, -(22 + (i > 12 ? 30 : 0))); scene.add(b); movers.push(b); }
   // camera
-  const V = { mine: [[-250, 215, 120], [10, 35, -125]], road: [[-200, 140, 90], [0, 22, -85]], tailings: [[-230, 170, 110], [0, 12, -120]] }[cs];
+  const V = { mine: [[-250, 215, 120], [10, 35, -125]], road: [[-200, 140, 90], [0, 22, -85]] }[cs];
   camera.position.set(...V[0]); controls.target.set(...V[1]); controls.update();
   $("loading").style.display = "none";
 }
@@ -359,7 +358,7 @@ function clearAgents() { plans = []; res = {}; recId = null; step(0); }
 ECHOAI.mount($("aiBtn"));
 const rank = ids => ids.slice().sort((a, b) => (res[b].safe - res[a].safe) || (res[b].green - res[a].green) || (res[a].expCost - res[b].expCost));
 function actText(a) { const C = G.CASES[S.cs], o = [];
-  if (C.blast) o.push(a.blastStop ? "stop blasting" : "keep blasting"); if (a.dewaterAt !== null && a.dewaterAt !== undefined) o.push("drain now"); if (a.unloadAt !== null && a.unloadAt !== undefined) o.push(S.cs === "tailings" ? "buttress the toe" : "unload the crest");
+  if (C.blast) o.push(a.blastStop ? "stop blasting" : "keep blasting"); if (a.dewaterAt !== null && a.dewaterAt !== undefined) o.push("drain now"); if (a.unloadAt !== null && a.unloadAt !== undefined) o.push("unload the crest");
   o.push({ visual: "clear people when inspectors see cracks", now: "clear everyone now", L1: "clear at level 1", L2: "clear at level 2", L3: "clear at level 3" }[a.evac] + (a.targeted ? ", only zones at risk" : ""));
   return o.join(" · "); }
 function planCard(p) { const r = res[p.id], c = r.central, rec = p.id === recId, C = G.CASES[S.cs];
@@ -390,7 +389,7 @@ async function run() {
     recId = rank(plans.map(p => p.id))[0]; renderPlans(); tab("plans");
     step(5); const finds = critic(); for (const f of finds) { log("Critic", `<b>${esc(f.h)}</b> ${esc(f.p)}`, f.t === "issue" ? "flag" : ""); await sleep(200); }
     recId = rank(plans.map(p => p.id))[0];
-    if (ECHOAI.has()) { try { const t = await ECHOAI.ask("You are the Critic agent in ECHO Ground, a slope early-warning system for mines, hill roads and tailings dams. Think like a senior geotechnical engineer and a mine safety officer. Use only the numbers given.", `Site: ${JSON.stringify({ name: C.name, place: C.place, height_m: C.height, angle_deg: C.beta, rain_72h_mm: Math.round(tot) })}\nPlans: ${JSON.stringify(plans.map(p => ({ id: p.id, name: p.name, actions: actText(p.act), futures_no_one_caught: res[p.id].safe, futures_no_failure: res[p.id].green, worst_people_caught: res[p.id].maxExposed, hours_stopped: Math.round(res[p.id].central.closureH), expected_cost_inr: Math.round(res[p.id].expCost) })))}\nRule findings: ${JSON.stringify(finds.map(f => f.h + ": " + f.p))}\nAdd up to 3 findings the rules missed. Reply only JSON: {"findings":[{"headline":"","detail":""}]}`);
+    if (ECHOAI.has()) { try { const t = await ECHOAI.ask("You are the Critic agent in ECHO Ground, a slope early-warning system for mine walls and hill roads. Think like a senior geotechnical engineer and a mine safety officer. Use only the numbers given.", `Site: ${JSON.stringify({ name: C.name, place: C.place, height_m: C.height, angle_deg: C.beta, rain_72h_mm: Math.round(tot) })}\nPlans: ${JSON.stringify(plans.map(p => ({ id: p.id, name: p.name, actions: actText(p.act), futures_no_one_caught: res[p.id].safe, futures_no_failure: res[p.id].green, worst_people_caught: res[p.id].maxExposed, hours_stopped: Math.round(res[p.id].central.closureH), expected_cost_inr: Math.round(res[p.id].expCost) })))}\nRule findings: ${JSON.stringify(finds.map(f => f.h + ": " + f.p))}\nAdd up to 3 findings the rules missed. Reply only JSON: {"findings":[{"headline":"","detail":""}]}`);
       ECHOAI.json(t).findings.slice(0, 3).forEach(f => { finds.push({ t: "test", h: f.headline, p: f.detail }); log("Critic", `<b>${esc(f.headline)}</b> ${esc(f.detail)}`); }); } catch (e) { log("Critic", `Claude unavailable (${esc(e.message)}); rule findings stand.`, "flag"); } }
     $("p-critic").innerHTML = finds.map(f => `<div class="find"><span class="tag ${f.t}">${f.t === "issue" ? "Issue" : f.t === "test" ? "Tested" : "Holds"}</span><b>${esc(f.h)}</b><p>${esc(f.p)}</p></div>`).join("");
     step(6); const b = decide(); renderPlans(b); renderTarp(b); renderAlerts(b); setActUI(plans.find(p => p.id === recId).act); resim(); step(6, "done"); tab("plans");
@@ -408,9 +407,9 @@ function critic() {
   if (C.blast) { const lv1 = res.A.central.firstLevel[1]; if (lv1 !== null && Math.abs((lv1 % 24) - 13.5) < .3) out.push({ t: "issue", h: "Daily level-1 alerts at 13:30 are blasting, not the slope", p: "Filter alerts against the blast log, or stop blasting while the wall is wet; otherwise crews learn to ignore alerts." }); }
   out.push({ t: "test", h: `A full shutdown buys safety at ${inr(Bq.expCost)}`, p: `Plan B is safe but stops everything for 72 h. Plan C is just as safe at ${inr(Cc.expCost)}.` });
   // the critic tests a zone-targeted response with unloading
-  const D = { id: "D", name: "Drain, " + (S.cs === "tailings" ? "buttress" : "unload") + ", and clear only the zones at risk", act: { blastStop: true, dewaterAt: 0, unloadAt: 0, evac: "L2", targeted: true } };
+  const D = { id: "D", name: "Drain, unload, and clear only the zones at risk", act: { blastStop: true, dewaterAt: 0, unloadAt: 0, evac: "L2", targeted: true } };
   res.D = G.assess(S.cs, rainArr, D.act); const lead = rank(plans.map(p => p.id))[0];
-  if (res.D.safe >= res[lead].safe && res.D.expCost < res[lead].expCost) { plans.push(D); out.push({ t: "test", h: res.D.central.closureH < .5 ? `Draining and ${S.cs === "tailings" ? "buttressing" : "unloading"} early means nothing has to stop` : `Clearing only zones at risk keeps most of the site working`, p: `With ${S.cs === "tailings" ? "a toe buttress" : "crest unloading"} and drains, plan D is safe in ${res.D.safe}/9 futures, has no failure in ${res.D.green}/9, and stops ${res.D.central.closureH.toFixed(0)} h against ${Cc.central.closureH.toFixed(0)} h. Expected cost ${inr(res.D.expCost)}.` }); }
+  if (res.D.safe >= res[lead].safe && res.D.expCost < res[lead].expCost) { plans.push(D); out.push({ t: "test", h: res.D.central.closureH < .5 ? `Draining and unloading early means nothing has to stop` : `Clearing only zones at risk keeps most of the site working`, p: `With crest unloading and drains, plan D is safe in ${res.D.safe}/9 futures, has no failure in ${res.D.green}/9, and stops ${res.D.central.closureH.toFixed(0)} h against ${Cc.central.closureH.toFixed(0)} h. Expected cost ${inr(res.D.expCost)}.` }); }
   else delete res.D;
   const fs = res.A.central.series.map((s, i) => { const f = res.A.central.failures.find(x => x.i === i); const n = f ? Math.floor(f.t / DT) : s.fs.length; return [i, Math.min(...s.fs.slice(0, Math.max(1, n)))]; }).sort((a, b) => a[1] - b[1]).slice(0, 2);
   out.push({ t: "keep", h: `Watch ${C.zones[fs[0][0]]} and ${C.zones[fs[1][0]]}`, p: `They lose strength fastest when wet (factor of safety falls to ${fs[0][1].toFixed(2)} and ${fs[1][1].toFixed(2)} without action). Add a second sensor or a survey prism there.` });
@@ -425,10 +424,10 @@ function decide() {
   const tarp = [[0, `Movement under ${T[0]} mm/h at every node`, "Normal operations. Sensors report every 10 minutes.", "Shift supervisor"],
     [1, `${T[0]}–${T[1]} mm/h at any node, or an accelerating inverse-velocity trend`, "Geotechnical engineer inspects within 2 h; reporting every 2 minutes; no new work below the zone.", "Geotechnical engineer"],
     [2, `${T[1]}–${T[2]} mm/h, or forecast failure within 48 h`, `${p.act.targeted ? "Clear the zone and both neighbours" : "Clear the area below the slope"}; ${C.blast ? "no blasting; " : ""}barricade access; brief the ${C.who.toLowerCase()}.`, C.who],
-    [3, `Over ${T[2]} mm/h, or forecast failure within 12 h`, `Evacuate everyone from the runout zone; close access${S.cs === "road" ? " to traffic both ways" : ""}; inform district authorities${S.cs === "tailings" ? " and sound the downstream sirens" : ""}.`, C.who]];
+    [3, `Over ${T[2]} mm/h, or forecast failure within 12 h`, `Evacuate everyone from the runout zone; close access${S.cs === "road" ? " to traffic both ways" : ""}; inform district authorities.`, C.who]];
   const acts = [["Now", C.who, `Adopt plan ${recId}; brief all shifts on the TARP below.`], ...(p.act.blastStop && C.blast ? [["Now", "Blasting in-charge", "Suspend blasting for 72 h."]] : []),
-    ...(p.act.dewaterAt !== null && p.act.dewaterAt !== undefined ? [[`By ${clockAt(drainBy)}`, "Geotechnical engineer", S.cs === "tailings" ? "Start pumps to lower the pond and open relief wells." : "Drill horizontal drains / start pumps on the weakest zones."]] : []),
-    ...(p.act.unloadAt !== null && p.act.unloadAt !== undefined ? [["Next 12 h", "Site engineer", S.cs === "tailings" ? "Place a rockfill berm at the toe of the weakest sections." : "Cut back the crest above the weakest zones; move stockpiles away from the edge."]] : []),
+    ...(p.act.dewaterAt !== null && p.act.dewaterAt !== undefined ? [[`By ${clockAt(drainBy)}`, "Geotechnical engineer", "Drill horizontal drains / start pumps on the weakest zones."]] : []),
+    ...(p.act.unloadAt !== null && p.act.unloadAt !== undefined ? [["Next 12 h", "Site engineer", "Cut back the crest above the weakest zones; move stockpiles away from the edge."]] : []),
     ["Every 10 min", "ECHO", "Stream sensor data; agents re-run the forecast every hour and on every level change."]];
   return { headline, sub, tarp, acts, decideBy: clockAt(drainBy), drainBy };
 }
@@ -457,7 +456,7 @@ function cap(b) { const C = G.CASES[S.cs], X = s => String(s).replace(/&/g, "&am
   <info>
     <language>en-IN</language>
     <category>Geo</category>
-    <event>${S.cs === "tailings" ? "Embankment instability" : "Landslide / slope failure"}</event>
+    <event>Landslide / slope failure</event>
     <responseType>${recId === "B" ? "Evacuate" : "Prepare"}</responseType>
     <urgency>Expected</urgency>
     <severity>Severe</severity>
@@ -470,7 +469,6 @@ function cap(b) { const C = G.CASES[S.cs], X = s => String(s).replace(/&/g, "&am
 </alert>`; }
 function renderAlerts(b) { const C = G.CASES[S.cs], fz = res.A.central.failures[0], z = fz ? C.zones[fz.i] : C.zones[weakest()];
   const msgs = S.cs === "road" ? [["Variable message signs", `LANDSLIDE RISK ${z.toUpperCase()}. EXPECT CLOSURE AT SHORT NOTICE. DO NOT STOP BELOW CUT.`], ["Highway patrol", `ECHO: ${z} at risk next 72 h. Close both ways at TARP level 2. Detour via alternate route.`], ["District control room", `ECHO Ground: NH slope ${z}, ${C.place}. Plan ${recId}. Level 3 = full closure.`]]
-    : S.cs === "tailings" ? [["Downstream villages (SMS)", `TSF ALERT (exercise): heavy rain. Know your evacuation route to high ground. Sirens = leave immediately.`], ["Plant control room", `ECHO: TSF ${z} wettest. Lower pond, open relief wells. Level 2 = stop deposition.`], ["District authority", `ECHO Ground: TSF ${C.place}. Plan ${recId}. ${C.people.reduce((a, v) => a + v, 0)} people downstream.`]]
     : [["Shift in-charge", `ECHO: ${z} at risk next 72 h. ${b.headline}. Level 2 = clear the bench and both neighbours.`], ["Blasting in-charge", `ECHO: blasting suspended 72 h, highwall wet. Do not load holes near ${z}.`], ["Mine manager", `ECHO Ground plan ${recId}: decide by ${b.decideBy}. TARP issued.`]];
   $("p-alerts").innerHTML = msgs.map(([to, t]) => `<div class="sms"><small><span>${esc(to)}</span><span>${t.length} chars</span></small><p>${esc(t)}</p></div>`).join("") + `<p class="h">CAP 1.2 alert (status: Exercise)</p><div class="code">${esc(cap(b))}</div>`; }
 function save(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
