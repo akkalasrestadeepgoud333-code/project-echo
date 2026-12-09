@@ -44,10 +44,15 @@ pre#src .c,pre#src2 .c{color:#6E6E73}pre#src .k,pre#src2 .k{color:#FF9F0A}
 .dev b{display:block;font-size:22px;font-weight:820;letter-spacing:-.02em}
 .dev span{color:var(--t3);font-size:13px}
 .dev .hot b{color:#FF9F0A}.dev .red b{color:#FF453A}.dev .ok b{color:#30D158}
+.rch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.rch>div{border-radius:16px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--stroke);padding:12px 14px 8px;min-width:0}
+.rch h4{margin:0;font-size:13px;font-weight:600;color:var(--t3);display:flex;justify-content:space-between;gap:8px}
+.rch h4 b{color:#F5F5F7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rch canvas{display:block;width:100%;height:150px;margin-top:6px}
 .oledbox{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px}
 #oled{margin:0;background:#000;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);padding:12px 14px;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9FD8FF;min-width:250px;white-space:pre}
 #oled b{font-size:20px;line-height:1.3;color:#CDEBFF}
-@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.reads{grid-template-columns:repeat(2,minmax(0,1fr))}.lvrow,.dev{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.reads{grid-template-columns:repeat(2,minmax(0,1fr))}.lvrow,.dev{grid-template-columns:repeat(2,minmax(0,1fr))}.rch{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -118,7 +123,7 @@ pre#src .c,pre#src2 .c{color:#6E6E73}pre#src .k,pre#src2 .k{color:#FF9F0A}
   <h2 class="d1" data-words>Sense. Then <span class="grad">act.</span></h2>
   <p class="lead" data-rv style="--d:.2s">The same ESP32 turns the alert level into action: warning lamps, a siren, a road barrier and a drain pump.</p>
   <div class="btns" data-rv style="--d:.3s"><a class="btn pri" href="firmware/echo_response.ino" download>Download response firmware</a></div>
-  <p class="muted" data-rv style="--d:.4s;font-size:14px;margin-top:18px">Runs on our ESP32 with the MPU6050 and the screen: tilt sets the level on the display. Buzzer, servo barrier and relays are written but not yet wired.</p>
+  <p class="muted" data-rv style="--d:.4s;font-size:14px;margin-top:18px">Runs on our ESP32 with the MPU6050 and the screen: tilt amount and tilt speed set the level on the display. Buzzer, servo barrier and relays are written but not yet wired.</p>
 
   <div class="grid2">
     <div class="card" data-rv>
@@ -129,7 +134,7 @@ pre#src .c,pre#src2 .c{color:#6E6E73}pre#src .k,pre#src2 .k{color:#FF9F0A}
         <tr><td>2 · Prepare</td><td>Barrier closes, drain pump on, beep every 3 s</td></tr>
         <tr><td>3 · Clear now</td><td>Red lamp, siren, stays on until reset</td></tr>
       </table>
-      <p class="muted" style="font-size:13px">Demo thresholds: 10°, 20° and 35° of tilt, large enough to show by hand. A real slope alarm acts on far smaller movements; real thresholds are set by a geotechnical engineer.</p>
+      <p class="muted" style="font-size:13px">Two rules, like a real trigger-action plan; the higher one wins. <b>Amount</b>: 10°, 20° and 35° of tilt since start. <b>Speed</b>: 10, 25 and 50 degrees per second, so a sudden movement raises the alarm before the angle is large. The screen shows which rule fired. These are tabletop demo values; a real slope alarm acts on far smaller movements, and its thresholds are set by a geotechnical engineer.</p>
     </div>
     <div class="card" data-rv style="--d:.1s">
       <h2 class="d3">Wiring</h2>
@@ -156,8 +161,12 @@ pre#src .c,pre#src2 .c{color:#6E6E73}pre#src .k,pre#src2 .k{color:#FF9F0A}
       <div id="dPump"><b>–</b><span>drain pump</span></div>
       <div id="dSiren"><b>–</b><span>siren</span></div>
     </div>
+    <div class="rch">
+      <div><h4>Tilt since start <b id="rTilt">–</b></h4><canvas id="cvTilt" aria-label="Tilt since start over the last two minutes, with the Watch, Prepare and Clear now limits"></canvas></div>
+      <div><h4>Tilt speed <b id="rRate">–</b></h4><canvas id="cvRate" aria-label="Tilt speed over the last two minutes, with the Watch, Prepare and Clear now limits"></canvas></div>
+    </div>
     <div class="oledbox"><pre id="oled" aria-label="OLED screen">Waiting for tilt data.</pre>
-      <button class="btn gho sm" id="rreset" type="button">Reset alert</button></div>
+      <div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn gho sm" id="rdemo" type="button">Play response demo</button><button class="btn gho sm" id="rreset" type="button">Reset alert</button></div></div>
     <p class="status" id="rsrc">Connect a node, use your phone, or play the simulated creep above.</p>
   </div>
 
@@ -282,16 +291,24 @@ function show(d) {
   respond(d);
 }
 // response: same rules as firmware/echo_response.ino
-const R = { lvl: 0, quiet: 0, from: "" }, LV = [10, 20, 35], NAME = ["NORMAL", "WATCH", "PREPARE", "CLEAR NOW"];
+const R = { lvl: 0, quiet: 0, from: "", by: "", px: null, py: null, pt: 0 }, LV = [10, 20, 35], LS = [10, 25, 50], NAME = ["NORMAL", "WATCH", "PREPARE", "CLEAR NOW"];
 function respond(d) {
   const now = performance.now(), dx = +d.tilt_x || 0, dy = +d.tilt_y || 0, mag = Math.hypot(dx, dy);
-  if (d.lvl != null) { R.lvl = +d.lvl; R.from = d.forced ? "Level from the board (test mode)." : "Level from the board."; }
+  // speed: from the board if it sends one, else from the change since the previous reading
+  const rate = d.rate != null ? +d.rate : (R.px === null ? 0 : Math.hypot(dx - R.px, dy - R.py) / Math.max(.2, (now - R.pt) / 1000));
+  R.px = dx; R.py = dy; R.pt = now;
+  if (d.lvl != null) { R.lvl = +d.lvl; R.by = d.by || ""; R.from = d.forced ? "Level from the board (test mode)." : "Level from the board."; }
   else {
-    let raw = mag >= LV[2] ? 3 : mag >= LV[1] ? 2 : mag >= LV[0] ? 1 : 0;
-    if (raw > R.lvl) { R.lvl = raw; R.quiet = now; } else if (raw === R.lvl) R.quiet = now;
-    else if (R.lvl < 3 && now - R.quiet >= 10000) { R.lvl = raw; R.quiet = now; }
+    const byTilt = mag >= LV[2] ? 3 : mag >= LV[1] ? 2 : mag >= LV[0] ? 1 : 0, bySpeed = rate >= LS[2] ? 3 : rate >= LS[1] ? 2 : rate >= LS[0] ? 1 : 0;
+    const raw = Math.max(byTilt, bySpeed), why = bySpeed > byTilt ? "SPEED" : "TILT";
+    if (raw > R.lvl) { R.lvl = raw; R.quiet = now; R.by = why; } else if (raw === R.lvl) R.quiet = now;
+    else if (R.lvl < 3 && now - R.quiet >= 10000) { R.lvl = raw; R.quiet = now; R.by = why; }
     R.from = "Level worked out in this browser with the same rules as the firmware.";
   }
+  if (d.demo) R.from = "Simulated hand tilt: a slow tilt, a quick flick, then a big tip. " + R.from;
+  const lv = (v, T) => v >= T[2] ? 3 : v >= T[1] ? 2 : v >= T[0] ? 1 : 0, NM = ["Normal", "Watch", "Prepare", "Clear now"];
+  $("rTilt").textContent = `${mag.toFixed(1)}° · ${NM[lv(mag, LV)]}`; $("rRate").textContent = `${rate.toFixed(1)}°/s · ${NM[lv(rate, LS)]}`;
+  RH.push([now, mag, rate]); while (RH.length > 2 && now - RH[0][0] > 120000) RH.shift(); drawR();
   const l = R.lvl;
   document.querySelectorAll("#lvrow div").forEach((e, i) => e.classList.toggle("on", i === l));
   const set = (id, txt, cls) => { const e = $(id); e.querySelector("b").textContent = txt; e.className = cls || ""; };
@@ -299,12 +316,24 @@ function respond(d) {
   set("dRoad", l >= 2 ? "Closed" : "Open", l >= 2 ? "hot" : "ok");
   set("dPump", l >= 2 ? "On" : "Off", l >= 2 ? "hot" : "");
   set("dSiren", ["Off", "1 beep", "Every 3 s", "Siren"][l], l === 3 ? "red" : l ? "hot" : "");
-  $("oled").innerHTML = `ECHO  level ${l}\n<b>${NAME[l]}</b>\nTilt ${mag.toFixed(2)} deg\nRoad ${l >= 2 ? "CLOSED" : "open"}  Pump ${l >= 2 ? "ON" : "off"}\n${l === 3 ? "Reset: send R or EN" : "Monitoring"}`;
+  $("oled").innerHTML = `${l ? "by " + (R.by || "TILT") + (l === 3 ? "  reset: EN" : "") : "ECHO  monitoring"}\n<b>${NAME[l]}</b>\nTilt  ${mag.toFixed(1)} deg\nSpeed ${rate.toFixed(1)} deg/s\nRoad ${l >= 2 ? "CLOSED" : "open"}  Pump ${l >= 2 ? "ON" : "off"}`;
   $("rsrc").textContent = R.from;
 }
+// live response graphs: one per alarm rule, last 2 minutes, dashed lines at the three limits
+const RH = [], LC = ["#FFD60A", "#FF9F0A", "#FF453A"], LN = ["Watch", "Prepare", "Clear now"];
+function chartR(id, k, T, u, col) {
+  const c = $(id), dpr = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (!w) return; c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = "600 11px Inter Tight, system-ui, sans-serif";
+  const top = Math.max(T[2] * 1.25, ...RH.map(p => p[k] * 1.1)), Y = v => (h - 14) - v / top * (h - 20), now = RH.length ? RH[RH.length - 1][0] : 0;
+  g.strokeStyle = "rgba(255,255,255,.12)"; g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(w, Y(0)); g.stroke();
+  T.forEach((v, i) => { const y = Y(v); g.setLineDash([4, 4]); g.strokeStyle = LC[i]; g.globalAlpha = .75; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = LC[i]; g.fillText(`${LN[i]} ${v}${u}`, 4, y - 4); });
+  g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); RH.forEach((p, i) => { const x = w - (now - p[0]) / 120000 * w, y = Y(p[k]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = "#6E6E73"; g.fillText("2 min ago", 4, h - 1); g.fillText("now", w - 22, h - 1);
+}
+function drawR() { chartR("cvTilt", 1, LV, "°", "#F5F5F7"); chartR("cvRate", 2, LS, "°/s", "#64D2FF"); }
 let writer = null;
 $("rreset").onclick = async () => {
-  R.lvl = 0; R.quiet = performance.now();
+  R.lvl = 0; R.by = ""; R.px = null; R.quiet = performance.now();
   if (writer) { try { await writer.write(new TextEncoder().encode("R\n")); } catch (e) {} }
   if (hist.length) respond({ tilt_x: hist[hist.length - 1][0], tilt_y: hist[hist.length - 1][1] });
 };
@@ -341,6 +370,15 @@ $("demo").onclick = () => {
   timer = setInterval(() => { k++; const acc = Math.exp(k / 70) - 1; show({ tilt_x: .02 * Math.sin(k / 6) + .012 * acc, tilt_y: .015 * Math.cos(k / 9) + .002 * acc, rain_rate: 4 + 14 * Math.max(0, Math.sin(k / 40)), soil: Math.min(98, 32 + k / 6) }); if (k > 300) { stopDemo(); st.textContent = "Simulation finished."; } }, 120);
 };
 new ResizeObserver(draw).observe($("tiltCv"));
+const ro = new ResizeObserver(drawR); ro.observe($("cvTilt")); ro.observe($("cvRate"));
+// response demo: what a hand test on the board looks like (5 readings a second)
+$("rdemo").onclick = () => {
+  stopDemo(); R.lvl = 0; R.by = ""; R.px = null; R.quiet = performance.now(); RH.length = 0;
+  const path = [[0, 0], [8, 15], [14, 15], [20, 2], [24, 2], [24.4, 14], [32, 14], [34, 40], [42, 40]];
+  const at = s => { for (let i = 1; i < path.length; i++) if (s <= path[i][0]) { const [a, va] = path[i - 1], [b, vb] = path[i]; return va + (vb - va) * (s - a) / Math.max(.001, b - a); } return path[path.length - 1][1]; };
+  let k = 0; st.className = "status ok"; st.textContent = "Response demo: simulated hand tilt.";
+  timer = setInterval(() => { const s = k++ * .2, v = at(s) + (Math.random() - .5) * .3; show({ tilt_x: v * .8, tilt_y: v * .6, demo: true }); if (s >= 42) { stopDemo(); st.textContent = "Response demo finished. Press Reset alert to clear Level 3."; } }, 200);
+};
 </script>
 </body>
 </html>

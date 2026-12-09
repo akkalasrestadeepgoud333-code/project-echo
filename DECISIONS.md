@@ -99,6 +99,8 @@ Each entry gives the decision, the alternatives considered, and why. Newest last
     *How:* the ESP32 sets a level from the tilt change (demo thresholds 10°, 20°, 35°, chosen so a hand tilt shows every level; vibration alone can raise Watch). Level 1 lights amber and beeps once; Level 2 closes a servo road barrier, switches on a drain pump relay and beeps every 3 s; Level 3 lights red with a continuous siren and stays on until someone resets it, because an all-clear after an evacuation must be a human decision. Levels rise at once and fall only after 10 quiet seconds. The Sensor page mirrors the same rules live, from the board over USB or from the phone or simulated demo.
     *Status:* compiled on ESP32 core 3.3.13 and run on the board with the MPU6050 and the OLED on 8 Dec 2026 (tilt drives the level on the screen). Buzzer, servo and relays not yet wired or tested. The Arduino UNO is not needed.
 
+    *Update (v0.2, 9 Dec 2026):* the level now follows two rules, like a real TARP, and the higher wins: tilt amount since start (10°, 20°, 35°) and tilt speed over about the last second (10, 25, 50 °/s), so a sudden movement raises the alarm before the angle is large. The screen and the serial data say which rule fired. The Sensor page draws both as live graphs with the limit lines, and a response demo replays a slow tilt, a quick flick and a big tip when no board is connected. Uploaded and running on the board.
+
 27. **Two sites, not three, in the 3D rehearsal.** The tailings dam case was dropped: it behaved like the other two (rain, rising water, creep), so it added length to the demo without adding a new idea. The 3D page keeps the mine wall (with blasting) and the hill road (with traffic).
 
 ## Open items
